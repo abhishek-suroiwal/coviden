@@ -97,6 +97,8 @@ class BalanceCovidDataset(keras.utils.Sequence):
             data_dir,
             data_files,
             is_training=True,
+            is_validation=False,
+            is_testing=False,
             batch_size=8,
             input_shape=(224, 224),
             n_classes=3,
@@ -109,12 +111,14 @@ class BalanceCovidDataset(keras.utils.Sequence):
             shuffle=True,
             augmentation=apply_augmentation,
             covid_percent=0.3,
-            class_weights=[1., 1., 6.],
-            top_percent=0.08
+            top_percent=0.08,
+            class_weights=[1., 1., 6.]
     ):
         'Initialization'
         self.datadir = data_dir
         self.is_training = is_training
+        self.is_testing= is_testing
+        self.is_validation = is_validation
         self.batch_size = batch_size
         self.input_shape = input_shape
         self.n_classes = n_classes
@@ -122,7 +126,6 @@ class BalanceCovidDataset(keras.utils.Sequence):
         self.mapping = mapping
         self.shuffle = True
         self.covid_percent = covid_percent
-        self.class_weights = class_weights
         self.n = 0
         self.augmentation = augmentation
         self.top_percent = top_percent
@@ -134,10 +137,11 @@ class BalanceCovidDataset(keras.utils.Sequence):
             datasets['normal'] + datasets['pneumonia'],
             datasets['COVID-19'],
         ]
-        print(len(self.datasets[0]), len(self.datasets[1]))
         self.N = len(self.dataset)
         self.classes = get_classes(self.dataset)
-
+        self.class_weights = class_weights
+        for v in self.datasets:
+            np.random.shuffle(v)
         self.on_epoch_end()
 
     def __next__(self):
@@ -151,9 +155,13 @@ class BalanceCovidDataset(keras.utils.Sequence):
             self.on_epoch_end
             self.n = 0
 
-        return batch_x, batch_y, weights
+        yield batch_x, batch_y, weights
 
     def __len__(self):
+        if self.is_testing:
+            return int(np.ceil(len(self.dataset) / float(self.batch_size)))
+        if self.is_validation:
+            return int(np.ceil(len(self.dataset) / float(self.batch_size)))
         return int(np.ceil(len(self.datasets[0]) / float(self.batch_size)))
 
     def on_epoch_end(self):
@@ -165,26 +173,32 @@ class BalanceCovidDataset(keras.utils.Sequence):
     def __getitem__(self, idx):
         batch_x, batch_y = np.zeros(
             (self.batch_size, *self.input_shape,
-             self.num_channels)), np.zeros(self.batch_size)
+            self.num_channels)), np.zeros(self.batch_size)
+        if self.is_training:
+            batch_files = self.datasets[0][idx * self.batch_size:(idx + 1) *
+                                           self.batch_size]
 
-        batch_files = self.datasets[0][idx * self.batch_size:(idx + 1) *
-                                       self.batch_size]
+            # upsample covid cases
+            covid_size = max(int(len(batch_files) * self.covid_percent), 1)
+            covid_inds = np.random.choice(np.arange(len(batch_files)),
+                                          size=covid_size,
+                                          replace=False)
+            covid_files = np.random.choice(self.datasets[1],
+                                           size=covid_size,
+                                           replace=False)
+            for i in range(covid_size):
+                batch_files[covid_inds[i]] = covid_files[i]
 
-        # upsample covid cases
-        covid_size = max(int(len(batch_files) * self.covid_percent), 1)
-        covid_inds = np.random.choice(np.arange(len(batch_files)),
-                                      size=covid_size,
-                                      replace=False)
-        covid_files = np.random.choice(self.datasets[1],
-                                       size=covid_size,
-                                       replace=False)
-        for i in range(covid_size):
-            batch_files[covid_inds[i]] = covid_files[i]
+        else:
+            batch_files = self.dataset[idx * self.batch_size:(idx + 1) *
+                                           self.batch_size]
 
         for i in range(len(batch_files)):
-            sample = batch_files[i].split()
-
+            sample = batch_files[i].split()            
+        
             if self.is_training:
+                folder = 'train'
+            elif self.is_validation:
                 folder = 'train'
             else:
                 folder = 'test'
@@ -194,7 +208,7 @@ class BalanceCovidDataset(keras.utils.Sequence):
                                    self.input_shape[0])
 
             if self.is_training and hasattr(self, 'augmentation'):
-                x = self.augmentation(x)
+                 x = self.augmentation(x)
 
             x = x.astype('float32') / 255.0
             y = self.mapping[sample[2]]
@@ -204,5 +218,5 @@ class BalanceCovidDataset(keras.utils.Sequence):
 
         class_weights = self.class_weights
         weights = np.take(class_weights, batch_y.astype('int64'))
-
-        return batch_x, keras.utils.to_categorical(batch_y, num_classes=self.n_classes)
+        
+        return batch_x, keras.utils.to_categorical(batch_y, num_classes=self.n_classes), weights
