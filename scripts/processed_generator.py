@@ -36,7 +36,7 @@ def get_dataset(lines):
         dataset.append(line)
     return dataset
 
-class BalanceCovidDataset(keras.utils.Sequence):
+class ProcessedDatasetGenerator(keras.utils.Sequence):
     'Generates data for Keras'
 
     def __init__(
@@ -47,6 +47,7 @@ class BalanceCovidDataset(keras.utils.Sequence):
             input_shape=(224, 224),
             n_classes=3,
             num_channels=3,
+            is_validation=True,
             mapping={
                 'normal': 0,
                 'pneumonia': 1,
@@ -60,6 +61,7 @@ class BalanceCovidDataset(keras.utils.Sequence):
         self.input_shape = input_shape
         self.n_classes = n_classes
         self.num_channels = num_channels
+        self.is_validation = is_validation
         self.mapping = mapping
         self.n = 0
         self.top_percent = top_percent
@@ -88,18 +90,17 @@ class BalanceCovidDataset(keras.utils.Sequence):
             self.num_channels)), np.zeros(self.batch_size)
 
         batch_files = self.dataset[idx * self.batch_size:(idx + 1) * self.batch_size]
-
+        
+        if self.is_validation:
+            folder = 'train'
+        else:
+            folder = 'test'
         for i in range(len(batch_files)):
             sample = batch_files[i].split()            
-
-            folder = 'test'
 
             x = process_image_file(os.path.join(self.datadir, folder, sample[1]),
                                    self.top_percent,
                                    self.input_shape[0])
-
-            if self.is_training and hasattr(self, 'augmentation'):
-                 x = self.augmentation(x)
 
             x = x.astype('float32') / 255.0
             y = self.mapping[sample[2]]
