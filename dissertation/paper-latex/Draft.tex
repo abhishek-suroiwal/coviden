@@ -1,0 +1,324 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{textgreek}
+\usepackage{enumitem}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{COVIDEn: Detecting COVID-19 in Chest X-Rays using an Ensemble of Pre-Trained Deep Learning Models}
+
+\author{\IEEEauthorblockN{Student Name: Abhishek Suroiwal}
+\textit{Supervisor Name: Dr Matthew Huntbach} \\
+\textit{Program Name: MSc FT Artificial Intelligence with Industrial Experience}}
+
+\maketitle
+
+\begin{abstract}
+COVID-19 pandemic is spreading at a fast pace. Due to the absence of a vaccine, the only way to fight the virus is to test and isolate. The molecular real-time polymerase chain reaction (RT-PCR) tests are highly accurate and take up to 3 days to give results, on the other hand, antibody tests are faster but tradeoff speed with accuracy. Radiologists have found that there are sure signs, namely the presence of ground-glass opacities and lung consolidation, which are indicative of COVID-19. This study evaluates the performance of pre-trained deep learning (DL) models on COVIDx, an open-access dataset containing chest x-ray (CXR) images from patients suffering from pneumonia and COVID-19 pneumonia and patients who are well. Because of the limited number of COVID-19 samples in the dataset, batches are generated with 30\% COVID-19 cases. Moreover, image augmentation is performed on training images to reduce the risk of overfitting. From the results, it is evident that models trained by using transfer learning approach are a good starting point. Furthermore, accuracy is improved by combining predictions from trained models to form an ensemble, as expected, accuracy is improved. Lastly, COVIDEn is proposed, an ensemble of 5 state-of-the-art (SOTA) DL models for image classification. COVIDEn achieves 88.22\% overall and 86\% COVID-19 class accuracy. Despite being accurate, COVIDEn is not recommended as a replacement for existing screening methods as per guidelines at the time of writing.
+\end{abstract}
+
+\begin{IEEEkeywords}
+COVID-19, medical imaging, CXR, image classification, transfer-learning, image-augmentation, ensemble, voting.
+\end{IEEEkeywords}
+
+\section{Introduction}
+According to the World Health Organization (WHO), ‘COVID-19 is the greatest global shock in decades’(World Health Organization, 2020a). The COVID-19 disease has claimed the lives of 700,000 people and infected nearly 2 million (World Health Organization, 2020b). It has a case fatality rate of 6.3\% worldwide and highest in Italy at 14.3\% as of May 26 2020 (Our World in Data, 2020) the highest fatalities being in elderly citizens and people with existing long term illnesses. Governments worldwide have issued guidelines to follow social distancing and to wear a mask in public as a method to curb the spread. Meanwhile, WHO’s key message is test, test, test (BBC News, 2020), early detection is crucial to prevent the spread and to treat the ailment. There are two pathological tests the molecular real-time polymerase chain reaction (RT-PCR) test and the antigen test(Curley, 2020). Since the virus affects the whole world population, it is impossible to test every person, especially when there is a shortage of test kits (Bell, 2020; Satyanarayana, 2020).
+
+Radiologists have pursued other avenues for early detection such as examining chest x-rays and computed tomography (CT) scans of lungs. As per initial findings, by the presence of ground-glass opacities and consolidative pulmonary opacities in the patient’s CXRs and CT lung scans, pneumonia caused by the severe acute respiratory syndrome coronavirus 2 virus (SARS-CoV-2) (WHO, 2020) can be identified (Chung et al., 2020; Kong and Agarwal, 2020). Out of the two imaging methods, CT scans have high sensitivity in detecting the presence of COVID-19 symptoms (Fang et al., 2020). However, portable chest radiography using CXRs is more suitable to be used as a screening method. It comes from the fact that the patient needs to be transported to CT room posing threat of spreading infection, followed by decontamination of the place which may disrupt radiography services (Jacobi et al., 2020). Also, with an exponential increase in the number of cases, the viability of CT images is decreasing.
+
+Existing deep convolutional neural networks (DCNNS) are incredibly accurate in classifying images from large datasets like ImageNet. These models are trained for an extended period using multiple Graphics Processing Units (GPUs) and made available to the research community (pretrained models). Using these models on a new domain such as COVID-19 detection is possible after fine-tuning. It is energy efficient (Hao, 2019) and makes DL workflow simpler and cost-effective than learning from scratch. However, to train SOTA models, we need a balanced dataset and performance is better with more massive datasets. Additionally, performance can be improved by using an ensemble rather than a single model to predict the class of a new x-ray. An ensemble mitigates bias towards a single class learned by a model during training, and the overall probability of a correct prediction is higher than that of any member model. Voting and meta-learner ensemble techniques are used in this study.
+
+There are no large datasets to train DL models for COVID-19 classification since the problem is novel. However, there are large public CXR datasets for detection of other lung diseases (Irvin et al., 2019a; Radiological Society of North America, 2018). Having CXRs as a basis of COVID-19 detection and monitoring some effort has been done by the machine learning (ML) community to consolidate positive samples from open access sources. One such work COVID-19 image data collection dataset of Cohen et al. They have created the first public COVID-19 CXR dataset, ‘totalling 542 frontal chest X-ray images from 262 people from 26 countries’ (Cohen et al., 2020). It contains COVID-19 positive CXRs in standing and supine view as well as metadata information about the patient like the number of days since admission. Another dataset named COVIDx work of Wang et al. of the University of Waterloo combines the COVID-19 image data collection dataset with three other small COVID-19 datasets and RSNA Pneumonia Detection Challenge dataset; it is the largest open-access COVID-19 dataset to the best of author’s knowledge. This study uses COVIDx to train, validate and test the models.
+
+Because of the highly imbalanced nature of the dataset, image augmentation techniques are used to prevent overfitting. They include geometric transformations like scale change, random rotations, shifting images and pixel intensity modulation. Their use is proven to improve performance. Advanced augmentation techniques involve the artificial synthesis of images based on existing images; the models used for this are called generative adversarial networks (GANs). Substantial performance improvement is seen by extending datasets using images created by GANs (Shorten and Khoshgoftaar, 2019). They have also been used to improve COVID-19 detection; Waheed et al. observed a 10\% improvement in COVID-19 classification performance by adding images generated by their network called CovidGAN. This study will focus only on classical image augmentation techniques.
+
+The problem of COVID-19 detection is critical, and a near-perfect method can significantly reduce the load on health systems worldwide. While there have been studies done in the first few months since the onset of the virus using transfer learning and ensemble techniques (Phankokkruad, 2020; Rajaraman et al., 2020; N. Wang et al., 2020); none of them covers a wide range of DL models as members of the ensemble as this study does. The aim to create an ensemble which can classify with a great degree of confidence with little or no bias towards one class.
+
+The related work section provides a background of the problem and the work done recently. It describes various techniques used in this study, their importance, and a survey of SOTA COVID-19 classification methods and other significant methods developed for COVID-19 classification. Then the method employed to create ensembles is given, particularly the details about selection and combination of members of ensembles and a description of image augmentation techniques employed to improve the dataset. Description of experiments conducted during this study follows with details for reproducing results. Then the results are provided with their importance and analysis. Finally, this study concludes by proposing COVIDEn. 
+
+
+
+\section{Related Work}
+Artificial Intelligence (AI) techniques have been used since the onset of the virus in screening patients, segmenting symptoms in lungs to aid doctors, to evaluate the spread of the virus and to predict the load on resources to make provisions for the future. A review of AI techniques covering the entire pipeline of medical imaging and analysis including image acquisition, segmentation, diagnosis and follow-up of COVID-19 is published by Shi et al. (Shi et al., 2020). The review enlists the SOTA DL models used in the diagnosis of COVID-19 using medical images, demonstrating great potential to explore the avenue.
+
+\subsection{Problem Background}
+
+The use of DL methods in medical images has gathered the interest of researches around the world with exceptional advancements in the effectiveness of such models (Latif et al., 2019; Thomsen, 2015). According to a survey of imaging leaders and radiologists from US hospitals and imaging centres, one-third of hospitals use AI (ML or DL) in medical imaging; 92.6\% of organisations reported using AI for computer-aided detection of disease states (Jessica, 2020). While 3D models of lungs generated by CT imaging are much better in quality and show high sensitivity when compared with CXRs; the prevalence, mobility, and cost of X-Ray machines make CXRs one of the most common radiography imaging examinations (Hu et al., 2020; Mondal et al., 2019). Research in this field is encouraged by research groups of esteemed institutes like Stanford ML Group (Irvin et al., 2019b; Kermany et al., 2018; Phillips et al., 2020) and government organisations like Radiological Society of North America around the world (Radiological Society of North America, 2018).
+
+For the problem of COVID-19 diagnosis using AI techniques and medical imaging, the opinions are mixed;  governmental organisations like National Institutes of Health, U.S. Department of Health \& Human Services are leveraging the power of AI in diagnosis, treatment and monitoring of COVID-19 (National Institutes of Health, 2020). On the other hand, sceptics are pointing out bias in the datasets used to train the models, as most of these datasets contain images from Chinese hospitals the plausibility of models trained on these datasets in a different demographic region is questionable. Also, images from patients who have severe symptoms raise doubt about the effectiveness of models for a patient who is starting to show the symptoms (Ross, 2020). In general, the use of medical imaging (The Royal College of Radiologists, 2020) and AI-powered diagnostics tools are not a recommended replacement to RT-PCR tests (Cho, 2020; Wynants et al., 2020).
+
+\subsection{Convolutional Neural Networks (CNNs) and Transfer Learning}
+Before you The problem of COVID-19 detection from CXRs is that of image classification, and it can be broken into three tasks: 1. Classifying as COVID-19 pneumonia or bacterial and other viral pneumonia CXR, 2. Classifying as COVID-19 pneumonia or normal CXR and 3. Classifying as COVID-19 pneumonia or bacterial and other viral pneumonia or normal CXR. CNNs are known to perform well for image classification, outperforming traditional computer vision (CV) methods. A DL model performs end-to-end classification of images by extracting multiple representations of the image and then performing classification. Whereas traditional CV models involve the extraction of meaningful data from images in the form of features and applying ML methods to classify the images. Convolutional layers perform convolution operations on an input image to extract features, pooling layers reduce the scale of the features, and fully-connected layers perform classification (Krizhevsky et al., 2017).
+
+A DCNN typically consists of 10 or more such layers, training it requires a lot of computational resources (GPUs) and to train a model which generalises well we need sufficient data. With transfer learning, such models trained on one domain can be reused on another domain after fine-tuning (Pan and Yang, 2010). It involves the addition of trainable layers on top of the base model whose weights are typically fixed and fine-tuning on a dataset of the problem domain. By the use of transfer learning, models can be trained faster, cost-effectively and with minimal impact on the environment.
+
+\subsection{Ensemble Learning}
+Initially proposed in 1965 (Nilsson, 1965), ensemble learning involves training multiple base classifiers called ensemble members and combining their predictions to improve the overall performance. Ideally, the ensemble prediction is more accurate than any member of the ensemble. The predictions can be combined in multiple ways: majority voting (bagging), weighted combination, unweighted average, linear combination. Alternately a meta-learner or super-learner can be trained, which learns to combine the predictions of ensemble members, improving the overall accuracy (Yang, 2017). A recent study on the relative performance of ensemble methods with DCNNs for image classification was done by Ju et al. (2018) from the University of California, Berkeley. They experimented with Network in Network (NIN), VGG net and multiple ResNet8 and ResNet110 as base classifiers and combined their predictions using majority voting, unweighted averaging, the Bayes Optimal Classifier and super-learner, in all of their experiments the super-classifier performed the best (Ju et al., 2018).
+
+\subsection{CNNs and COVID-19}
+Numerous studies have been done to diagnose COVID-19 from CXRs, and CT scans since the onset of the virus. Majority of them involve the use of a DL model for classification. Beijing Union University’s Wang et al. use ResNet-101 and ResNet-152 pretrained on ImageNet weights, fine-tune it on RSNA pneumonia detection challenge dataset and COVID-19 image data collection dataset, after preprocessing and augmentation. Finally, they combine the two models using weighted-averaging to achieve 96.1\% accuracy (N. Wang et al., 2020). However, the class-wise recall of the model is unknown. Since the accurate classification of COVID-19 cases is crucial, evaluation of recall or class separatability is a must.
+
+Oh et al tackles the problem using two networks: segmentation network, which is (FC)-DenseNet103 and classification network, which is ResNet18. The segmentation network segments lung area from a preprocessed image of the CXR, the lung area is then fed to the classification network to perform patch by patch training and inference. They trained the segmentation network on the JSRT dataset by the Japanese Society of Radiological Technology (JSRT) and performed cross-validation on Montgomery Country (MC) dataset by U.S. National Library of Medicine (USNLM). Classification network was trained on normal images from JSRT and MC dataset and COVID-19 images from open-source COVID-19 datasets. From Corona Hack: Chest X-Ray-Dataset, they removed pediatric CXR images to avoid bias, as 80\% of the images were from a children’s hospital. (Oh et al., 2020). They propose a model with higher pneumonia and COVID-19 sensitivity as compared to COVID-Net.
+
+Designed using machine-design exploration strategy COVID-Net introduced by the University of Waterloo’s Wang et al. is considered to be SOTA. They first designed a prototype model using residual architecture principles. In the second stage, the model prototype, along with human-specific design requirements, was used to create COVID-Net by generative synthesis. Their findings demonstrate that even with a lightweight design COVID-Net was able to achieve 93.3\% accuracy and 91\% sensitivity for COVID-19 cases. In their paper ‘COVID-Net: A Tailored Deep Convolutional Neural Network Design for Detection of COVID-19 Cases from Chest X-Ray Images’ (L. Wang et al., 2020) Wang et al. also introduce the COVIDx dataset. Numerous other studies have been done using ensembles of deep learning models trained using transfer learning (Rajaraman et al., 2020; Shi et al., 2020; Wynants et al., 2020).
+
+\begin{figure*}[htbp]
+\centerline{\includegraphics[width=180mm,scale=0.5]{Training individual models.jpeg}}
+\caption{The process used to train individual models.}
+\label{fig1}
+\end{figure*}
+
+\begin{figure*}[htbp]
+\centerline{\includegraphics[width=180mm,scale=0.5]{Performance of individual models on imagenet.jpg}}
+\caption{Models evaluated during the study and their accuracies on ImageNet dataset.}
+\label{fig2}
+\end{figure*}
+
+\section{Method}
+\subsection{Model Selection}
+This study examines twenty DCNN to improve learning and generalisation of the ensemble. Pre-trained versions on the models were accessed using TensorFlow and Keras. Furthermore, every model’s head was replaced by our custom-designed head for classifying the COVIDx dataset into COVID-19 pneumonia, non-COVID-19 pneumonia and normal CXRs (no pneumonia). Fig.~\ref{fig1} shows the process used for training the models individually. Consistency in results was maintained by keeping certain factors constant: the head, batch size, learning rate, number of epochs, class weights, regularisation factor, optimiser and metrics for early stopping.
+
+Models evaluated are shown Fig.~\ref{fig2}, initial studies showed that original ResNet models: ResNet50, ResNet101 and ResNet152 and EfficientNetB0 and EfficientNetB7 were ill-suited for the problem as their training accuracies did not improve during the first 15 epochs and continuously remained in the range of 20-30\%. The remaining models showed potential and are selected as potential members of the ensemble for further training and hyper-parameter optimisation.
+
+\subsection{Combining Models}
+In this study, five ensembles using all, top 10, top 7, top 5 and top 3 members in terms of overall and COVID-19 class accuracy are created. They are then evaluated using two techniques voting strategy and stacking. Results show that the performance of ensembles formed using the stacking (meta-learner) technique performed better than voting ones.
+\paragraph{Voting} The outputs from all members are combined, and the class with the highest occurrences is selected. All the members are given equal weights in the votes.
+\paragraph{Meta-learner} A logistic regression model is fit over the predictions of ensemble members. The model combines predictions in a weighted manner learning the weights from scratch such that the probability of correct a prediction is maximised. The meta-learner training process is shown in Fig.~\ref{fig3}. 
+
+\subsection{Image Augmentation}
+Because of the imbalanced nature of the dataset image augmentation is performed as a part of the training process. Without image augmentation, the models tend to overfit and performs poorly on the test set. It is applied after preprocessing the images, the operations performed are chosen randomly; a list of all the operations is given below:
+
+\begin{itemize}
+\item Random ratio resizes: Enlarge or shrink the image by 10\%.
+\item Rotation: Rotate the image clockwise between 0 and 10 degrees.
+\item Horizontal and vertical shift: Shift all pixels randomly between 0 and 10\% of width or height.
+\item Zoom: Zoom in or out between 85\% and 115\%.
+\end{itemize}
+
+\section{Experiments}
+\subsection{COVIDx Dataset}
+COVIDx is created by combining and modifying five public domain datasets: 1) COVID-19 Image Data Collection dataset (COVID-19 and non-COVID-19 pneumonia cases) (Cohen et al., 2020), 2) RSNA Pneumonia Detection Challenge dataset (non-COVID-19 pneumonia and normal cases) (Radiological Society of North America, 2018), 3) Figure 1 COVID-19 chest x-ray dataset (COVID-19 cases) (Chung, 2020a), 4) Actualmed COVID-19 chest x-ray dataset (COVID-19 cases) (Chung, 2020b), 5) COVID-19 radiography dataset (COVID-19 cases) (Chowdhury et al., 2020), these datasets are open source and freely available to the research community and the general public.
+
+Individual datasets once downloaded are combined using the script provided by the creators. Table~\ref{tab1} shows the distribution of the datasets. The generated dataset is stored in data directory with two folders for training and test dataset respectively, and two files train\_split.txt and test\_split.txt are created, they contain the details about the CXRs including id, file name, class and dataset from which they are taken. There are 13,925 in the training dataset from 13,753 patients; it is split split in 67:33 ratio as training and validation dataset for cross-validation, random-state 42 is used for the split. It is clear that the dataset is highly imbalanced; there are only 496 COVID-19 positive images to train and 100 to test.
+
+Models with highly imbalanced datasets tend to learn a bias towards majority classes. Therefore, this study balances the dataset using a custom TensorFlow ImageDataGenerator which loads the dataset which provides balanced batches having 30\% COVID-19 files, selected randomly. By performing random image augmentation on the files, it is ensured that the model does not learn from the same images repeatedly. This approach is adapted from Wang et al.’s BalanceCovidDataset class available at https://github.com/lindawangg/COVID-Net/blob/master/data.py. Also, class weights are added to improve COVID-19 accuracy, it is found that weight ratio of 1:1:6 for normal, pneumonia and COVID-19 worked well.
+
+\begin{table}[htbp]
+\caption{DISTRIBUTION OF TRAINING AND TEST DATASETS}
+\begin{center}
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+\multicolumn{2}{|l|}{}                                   & \textbf{COVID-19} & \textbf{Pneumonia} & \textbf{Normal} \\ \hline
+\multicolumn{1}{|c|}{\multirow{2}{*}{\textbf{Images}}} & \textit{Training} & 496      & 5463      & 7966   \\ \cline{2-5} 
+\multicolumn{1}{|c|}{}                        & \textit{Test}     & 100      & 594       & 885    \\ \hline
+\multirow{2}{*}{\textbf{Patients}}                     & \textit{Training} & 341      & 5446      & 7966   \\ \cline{2-5} 
+                                              & \textit{Test}     & 74       & 591       & 885    \\ \hline
+\end{tabular}
+\label{tab1}
+\end{center}
+\end{table}
+
+\subsection{Preprocessing}
+When generating batches, 15\% of the image is cropped from the top first followed by another crop around the centre. After cropping augmentation is applied randomly, and the pixel intensity values are scaled between  0 and 1. 
+
+\subsection{Training ensemble members}
+
+Every model is trained for 15 epochs using Adam optimiser with a learning rate of 0.0002. The optimiser is adaptive and changes the learning rate by using the average of first and second-order moments of the gradients. Thereby helping the model converge faster. The researchers of this technique describe it as ‘computationally efficient, has little memory requirements, is invariant to diagonal rescaling of the gradients, and is well suited for problems that are large in terms of data and/or parameters’ (Kingma and Ba, 2015).
+\paragraph{Regularisation}
+Ridge regression (also known as L2 regularisation) technique is used to add a penalty to the cost function. It prevents overfitting and helps the model to generalise well. Equation 1 below shows the cost function with added regularisation:
+\begin{equation}
+E(\omega)=\sum_{i=1}^{N}\left(y_{i}-\omega^{T} \varphi\left(x_{i}\right)\right)^{2}+\lambda \omega^{T} \omega\label{eq}
+\end{equation}
+
+Where E() is the cost function, x is the training input, y is the label, \textomega\space is a vector of the weights, N is the total number of input items, \textphi\space is the basis function, and \textlambda\space is the regularisation factor. In our experiments, it is observed that \textlambda=0.0001 gave good results.
+\paragraph{Early Stopping}
+In addition to other measures to prevent overfitting, this study uses early stopping to stop training when the validation area under the curve (AUC) does not improve for two epochs. AUC is used because it provides a measure of class separability, which is desirable in this case. A perfect model will have AUC value 1, an utterly imperfect model will have 0, and a model which cannot separate between classes will have 0.5 AUC value.
+
+\subsection{Training Meta-Learner}
+Fig.~\ref{fig3} shows the training process used to train the meta-learner. It is a logistic regression model. Similar to training ensemble members, the training dataset is split into training and test datasets in a ratio of 67:33, using random state 42. The datasets are then passed to each model to generate stacked datasets. Finally, the meta-learner is trained using cross-validation and predictions are generated. The whole dataset is used to train for only one epoch.
+
+\begin{figure*}[htbp]
+\centerline{\includegraphics[width=180mm,scale=0.5]{Training ensemble.jpeg}}
+\caption{Training and evaluation process for ensemble meta learner.}
+\label{fig3}
+\end{figure*}
+
+\section{Results}
+Table~\ref{tab2} and Table~\ref{tab3} show the overall, COVID-19, pneumonia and normal class accuracies of ensemble members and the ensembles created respectively. Due to the critical nature of the problem, this study examined overall accuracies on the test dataset as well as class-wise accuracies. VGG19 is able to predict the class of COVID-19 cases 93\% per cent of the time. That is at the cost of normal and pneumonia cases which have .78\% and 64\% accuracies respectively. Because of the sheer sample size of these two classes, the overall accuracy is mere 73.4\%. It shows that VGG19 is biased towards COVID-19 cases. DenseNet169 has the highest overall accuracy of 90.56\% it has better classification capability of normal and pneumonia cases being correct 95\% and 88\% of the time whereas COVID-19 class accuracy is just 72\%. Because it is a complex architecture, the size of COVID-19 class is tiny for the model to learn.
+
+Average accuracies of all the individual models are overall: 86.48 COVID-19: 77.86 normal: 90.93 pneumonia: 79.86. Therefore, it can be said that in general, the out-of-the-box models can classify with some confidence after fine-tuning. However, all the models have difficulty in recognising COVID-19 and pneumonia cases. Moreover, after the analysis of classification matrices, it has been found that most of the models can predict normal cases with reasonable confidence. However, they can easily get confused between COVID-19 and pneumonia cases.
+
+From Table III it is evident that meta ensembles are more capable of performing COVID-19 detection as compared with ensembles based on voting. Ensembles created with the top three models and top five models can predict COVID-19 class with 86\% accuracy. The highest overall accuracy is achieved by an Ensemble of all the 15 models based on the meta-learner approach it is 90.63\%, and its accuracy for COVID-19 cases is 80\%. The meta ensemble with five models loses accuracy of pneumonia cases for COVID-19 cases whereas the opposite is true for meta ensemble with all 15 models.
+
+The variations of accuracies in ensembles are less as compared with other models. The model is more stable and has better generalisation capabilities. If we compare the average accuracies of ensemble members vs that of ensembles, it is found that ensembles can better predict all the classes with a significant difference for pneumonia of 7.73\% the overall difference is 2.99\% and 2.53\% for COVID-19 class. It is as expected; ensembles are better than the individual members. Amongst ensembles meta-learners can identify COVID-19 cases better whereas voting ensembles have better overall accuracies.
+
+\begin{table}[htbp]
+\caption{PERFORMANCE OF INDIVIDUAL MODELS ON TEST DATASET}
+	\begin{center}
+    \begin{tabular}{|l|l|l|l|l|}
+    \hline
+        \textbf{Model Name} & \multicolumn{1}{|p{1.2cm}|}{\textbf{Overall Accuracy}} & \multicolumn{1}{|p{1.3cm}|}{\textbf{COVID-19 Accuracy}} & \multicolumn{1}{|p{1.15cm}|}{\textbf{Normal Accuracy}} & \multicolumn{1}{|p{1.2cm}|}{\textbf{Pneumonia Accuracy}} \\ \hline
+        DenseNet169 & 90.56 & 72 & 95 & 88 \\ \hline
+        DenseNet201 & 89.87 & 76 & 97 & 81 \\ \hline
+        DenseNet121 & 89.3 & 82 & 93 & 86 \\ \hline
+        MobileNet & 89.23 & 80 & 97 & 80 \\ \hline
+        MobileNetV2 & 88.85 & 57 & 95 & 84 \\ \hline
+        ResNet101V2 & 88.6 & 80 & 96 & 79 \\ \hline
+        InceptionV3 & 88.35 & 80 & 95 & 80 \\ \hline
+        ResNet152V2 & 88.28 & 75 & 94 & 81 \\ \hline
+        Xception & 88.03 & 83 & 91 & 81 \\ \hline
+        ResNet50V2 & 87.78 & 76 & 94 & 80 \\ \hline
+        Inc$^{\mathrm{a}}$ & 86.83 & 71 & 97 & 74 \\ \hline
+        NASNetLarge & 85.12 & 74 & 96 & 71 \\ \hline
+        VGG16 & 82.2 & 90 & 87 & 74 \\ \hline
+        NASNetMobile & 80.81 & 79 & 59 & 95 \\ \hline
+        VGG19 & 73.4 & 93 & 78 & 64 \\ \hline
+        \multicolumn{5}{l}{$^{\mathrm{a}}$InceptionResNetV2}
+    \end{tabular}
+    \end{center}
+    \label{tab2}
+\end{table}
+
+\begin{table}[htbp]
+\caption{PERFORMANCE OF ENSEMBLES ON TEST DATASET}
+	\begin{center}
+	\begin{tabular}{|l|l|l|l|l|}
+    \hline
+        \textbf{Model Name} & \multicolumn{1}{|p{1.15cm}|}{\textbf{Overall Accuracy}} & \multicolumn{1}{|p{1.3cm}|}{\textbf{COVID-19 Accuracy}} & \multicolumn{1}{|p{1.15cm}|}{\textbf{Normal Accuracy}} & \multicolumn{1}{|p{1.2cm}|}{\textbf{Pneumonia Accuracy}} \\ \hline
+        Ensemble\_meta(3) & 88.79 & 86 & 90 & 87 \\ \hline
+        Ensemble\_meta(5) & 88.22 & 86 & 88 & 89 \\ \hline
+        Ensemble\_meta(7) & 88.41 & 82 & 88 & 90 \\ \hline
+        Ensemble\_meta(15) & 90.63 & 80 & 90 & 93 \\ \hline
+        Ensemble(10) & 90.12 & 79 & 94 & 86 \\ \hline
+        Ensemble(7) & 89.99 & 79 & 95 & 85 \\ \hline
+        Ensemble(5) & 89.8 & 79 & 94 & 85 \\ \hline
+        Ensemble\_meta(10) & 89.61 & 79 & 90 & 91 \\ \hline
+        Ensemble(3) & 89.23 & 78 & 95 & 83 \\ \hline
+        Ensemble(15) & 89.99 & 76 & 94 & 87 \\ \hline
+	\end{tabular}
+    \end{center}
+    \label{tab3}
+\end{table}
+
+\section{Discussion}
+The results indicate that transfer learning, along with ensembles, is a viable solution to the problem of COVID-19 classification from CXRs. In the experiments, it was found that pre-trained models are a good starting point. The ensemble model based on meta-learning approach with five models was found to be the most stable model in terms of overall and independent accuracies. It can predict all the classes with reasonable confidence. It shows that the model is able to generalise well. Therefore it is proposed to be COVIDEn. The analysis confirms that ensembles are better able to classify as compared with individual models. As per the findings, the limited dataset size is a significant concern; there are methods to work around this problem which work. This study uses image augmentation techniques, and the model’s generalisation capabilities are significantly improved.
+
+From further evaluation, it is clear that one of the major concerns is that the models have trouble in differentiating COVID-19 and pneumonia cases. From the analysis of confusion matrices, it is observed that the majority of models misclassify COVID-19 cases as pneumonia cases. It can be expected that there is overlap between some radiological findings of both the types of pneumonia. In the future research can be done about misclassified COVID-19 cases to find correlations with pneumonia cases to improve accuracy.
+
+Due to the lack of available data, the results cannot confirm the efficacy of the model on less severe cases as the dataset contains images from patients who have been severely affected by the virus. The ability of the model to detect COVID-19 in patients who are just starting to show the symptoms or are doubtful about it cannot be known. Moreover, the dataset contains the majority of images from Chinese patients. Therefore, the ability of the model to classify images from patients of other continents is unknown. In future, more data collection can be done by keeping the two limitations in mind, and the model can be fine-tuned to strengthen its functionality further.
+
+In countries severely affected with the virus, there are shortages of test kits. In such situations, x-ray imaging is a cost-effective and practically possible method to detect COVID-19. The model can be used in this situation to mitigate the pressure on health systems. Recently chest CT scans as a basis for COVID-19 classification have been explored. However, CXRs are cheaper. Moreover, the radiation dose in CT scans is 70 time that of CXRs (Harvard Health Publishing, 2018). Therefore, it can be said that the COVIDEn model is more suitable as a screening method. 
+
+\section{Conclusion}
+The pandemic is a significant threat to humanity; medical resources are few, and their demand is high. During this crisis, technology is playing a significant role in helping medical personnel. This study aimed to cover a wide range of existing DCNNs as members of an ensemble for COVID-19 detection. Based on the analysis of the results, it can be concluded that transfer learning and ensemble techniques can be used to solve the problem.
+
+This study evaluates a wide range of networks using image augmentation and dataset balancing and combines their predictions intelligently. The resulting model achieves 90.63\% overall accuracy and 80\% accuracy for COVID-19 class. The model is prone to bias towards severe cases and cases from China due to the limited size of the dataset. However, there is potential for further improvements, and more in-depth research can be pursued in this direction. In future, the model can be combined with GANs to improve accuracy further. Despite good accuracy and recall, the use of the model is not recommended as a replacement for screening methods in place at the time of writing.
+
+\section*{Acknowledgment}
+I would like to thank the Madhya Pradesh Government for their sponsorship to undertake masters studies without which it would not have been possible. I also want to thank my supervisor Dr Matthew Huntbach for his support and guidance throughout the project; it made all the difference. Many thanks to the School of Electronic Engineering and Computer Science (EECS), Queen Mary University of London (QMUL) for providing the infrastructure used to conduct experiments.
+
+\section*{References}
+
+\begin{itemize}[label={},itemindent=-2em,leftmargin=2em]
+\item BBC News, 2020. WHO head: “Our key message is: test, test, test” - BBC News [WWW Document]. BBC News. URL https://www.bbc.co.uk/news/av/world-51916707/who-head-our-key-message-is-test-test-test (accessed 8.12.20).
+\item Bell, J., 2020. A closer look at shortages of Covid-19 testing kits in the US and the UK. NS Medical Devices.
+
+\item Cho, A., 2020. Artificial intelligence systems aim to sniff out signs of COVID-19 outbreaks. Science. https://doi.org/10.1126/science.abc7698
+
+\item Chowdhury, M.E.H., Rahman, T., Khandakar, A., Mazhar, R., Kadir, M.A., Mahbub, Z. bin, Islam, K.R., Khan, M.S., Iqbal, A., Emadi, N. al, Reaz, M.B.I., Islam, M.T., 2020. Can AI Help in Screening Viral and COVID-19 Pneumonia? IEEE Access 8, 132665–132676. https://doi.org/10.1109/access.2020.3010287
+
+\item Chung, A.G., 2020a. Figure 1 COVID-19 Chest X-ray Dataset Initiative [WWW Document]. URL https://github.com/agchung/Figure1-COVID-chestxray-dataset (accessed 8.24.20).
+
+\item Chung, A.G., 2020b. Actualmed COVID-19 Chest X-ray Dataset Initiative [WWW Document]. URL https://github.com/agchung/Actualmed-COVID-chestxray-dataset (accessed 8.24.20).
+
+\item Chung, M., Bernheim, A., Mei, X., Zhang, N., Huang, M., Zeng, X., Cui, J., Xu, W., Yang, Y., Fayad, Z.A., Jacobi, A., Li, K., Li, S., Shan, H., 2020. CT imaging features of 2019 novel coronavirus (2019-NCoV). Radiology 295, 202–207. https://doi.org/10.1148/radiol.2020200230
+
+\item Cohen, J.P., Morrison, P., Dao, L., Roth, K., Duong, T.Q., Ghassemi, M., 2020. COVID-19 Image Data Collection: Prospective Predictions Are the Future.
+
+\item Curley, B., 2020. How Accurate Are the Coronavirus Diagnostic and Antibody Tests? [WWW Document]. URL https://www.healthline.com/health-news/how-accurate-are-covid-19-diagnostic-and-antibody-tests (accessed 8.27.20).
+
+\item Fang, Y., Zhang, H., Xie, J., Lin, M., Ying, L., Pang, P., Ji, W., 2020. Sensitivity of Chest CT for COVID-19: Comparison to RT-PCR. Radiology 296, E115–E117. https://doi.org/10.1148/radiol.2020200432
+
+\item Hao, K., 2019. Training a single AI model can emit as much carbon as five cars in their lifetimes - MIT Technology Review [WWW Document]. MIT Technology Review. URL https://www.technologyreview.com/2019/06/06/239031/ training-a-single-ai-model-can-emit-as-much-carbon-as-five-cars-in-their-lifetimes/ (accessed 8.26.20).
+
+\item Harvard Health Publishing, 2018. Radiation risk from medical imaging - Harvard Health. Harvard Women’s Health Watch 1–4.
+
+\item Hu, M., Lin, H., Fan, Z., Gao, W., Yang, L., Liu, C., Song, Q., 2020. Learning to recognize chest-xray images faster and more efficiently based on multi-kernel depthwise convolution. IEEE Access 8, 37265–37274. https://doi.org/10.1109/ACCESS.2020.2974242
+
+\item Irvin, J., Rajpurkar, P., Ko, M., Yu, Y., Ciurea-Ilcus, S., Chute, C., Marklund, H., Haghgoo, B., Ball, R., Shpanskaya, K., Seekins, J., Mong, D.A., Halabi, S.S., Sandberg, J.K., Jones, R., Larson, D.B., Langlotz, C.P., Patel, B.N., Lungren, M.P., Ng, A.Y., 2019a. CheXpert: A Large Chest Radiograph Dataset with Uncertainty Labels and Expert Comparison. Proceedings of the AAAI Conference on Artificial Intelligence 33, 590–597. https://doi.org/10.1609/aaai.v33i01.3301590
+
+\item Irvin, J., Rajpurkar, P., Ko, M., Yu, Y., Ciurea-Ilcus, S., Chute, C., Marklund, H., Haghgoo, B., Ball, R., Shpanskaya, K., Seekins, J., Mong, D.A., Halabi, S.S., Sandberg, J.K., Jones, R., Larson, D.B., Langlotz, C.P., Patel, B.N., Lungren, M.P., Ng, A.Y., 2019b. CheXpert: A Large Chest Radiograph Dataset with Uncertainty Labels and Expert Comparison. Proceedings of the AAAI Conference on Artificial Intelligence 33, 590–597.
+
+\item Jacobi, A., Chung, M., Bernheim, A., Eber, C., 2020. Portable chest X-ray in coronavirus disease-19 (COVID-19): A pictorial review. Clinical Imaging. https://doi.org/10.1016/j.clinimag.2020.04.001
+
+\item Jessica, K., 2020. One-Third of Orgs Use Artificial Intelligence in Medical Imaging [WWW Document]. URL https://healthitanalytics.com/news/one-third-of-orgs-use-artificial-intelligence-in-medical-imaging (accessed 8.27.20).
+
+\item Ju, C., Bibaut, A., van der Laan, M., 2018. The relative performance of ensemble methods with deep convolutional neural networks for image classification. Journal of Applied Statistics 45, 2800–2818. https://doi.org/10.1080/02664763.2018.144138
+\item Kermany, D.S., Goldbaum, M., Cai, W., Valentim, C.C.S., Liang, H., Baxter, S.L., McKeown, A., Yang, G., Wu, X., Yan, F., Dong, Justin, Prasadha, M.K., Pei, J., Ting, M., Zhu, J., Li, C., Hewett, S., Dong, Jason, Ziyar, I., Shi, A., Zhang, R., Zheng, L., Hou, R., Shi, W., Fu, X., Duan, Y., Huu, V.A.N., Wen, C., Zhang, E.D., Zhang, C.L., Li, O., Wang, X., Singer, M.A., Sun, X., Xu, J., Tafreshi, A., Lewis, M.A., Xia, H., Zhang, K., 2018. Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning. Cell 172, 1122-1131.e9. https://doi.org/10.1016/j.cell.2018.02.010
+
+\item Kingma, D.P., Ba, J.L., 2015. Adam: A method for stochastic optimization, in: 3rd International Conference on Learning Representations, ICLR 2015 - Conference Track Proceedings. International Conference on Learning Representations, ICLR.
+
+\item Kong, W., Agarwal, P.P., 2020. Chest Imaging Appearance of COVID-19 Infection. Radiology: Cardiothoracic Imaging 2, e200028. https://doi.org/10.1148/ryct.2020200028
+
+\item Krizhevsky, A., Sutskever, I., Hinton, G.E., 2017. ImageNet classification with deep convolutional neural networks. Communications of the ACM 60, 84–90. https://doi.org/10.1145/3065386
+
+\item Latif, J., Xiao, C., Imran, A., Tu, S., 2019. Medical imaging using machine learning and deep learning algorithms: A review, in: 2019 2nd International Conference on Computing, Mathematics and Engineering Technologies, ICoMET 2019. Institute of Electrical and Electronics Engineers Inc. https://doi.org/10.1109/ICOMET.2019.8673502
+
+\item Mondal, S., Agarwal, K., Rashid, M., 2019. Deep Learning Approach for Automatic Classification of X-Ray Images using Convolutional Neural Network, in: Proceedings of the IEEE International Conference Image Information Processing. Institute of Electrical and Electronics Engineers Inc., pp. 326–331. https://doi.org/10.1109/ICIIP47207.2019.8985687
+
+\item National Institutes of Health, 2020. NIH harnesses AI for COVID-19 diagnosis, treatment, and monitoring | National Institutes of Health (NIH) [WWW Document]. URL https://www.nih.gov/news-events/news-releases/nih-harnesses-ai-covid-19-diagnosis-treatment-monitoring (accessed 8.27.20).
+
+\item Nilsson, N.J., 1965. Learning machines., Learning machines. New York, McGrawHill.
+
+\item Oh, Y., Park, S., Ye, J.C., 2020. Deep Learning COVID-19 Features on CXR Using Limited Training Data Sets. IEEE transactions on medical imaging 39, 2688–2700. https://doi.org/10.1109/TMI.2020.2993291
+
+\item Our World in Data, 2020. Mortality Risk of COVID-19 - Statistics and Research - Our World in Data [WWW Document]. URL https://ourworldindata.org/mortality-risk-covid (accessed 8.27.20).
+
+\item Pan, S.J., Yang, Q., 2010. A survey on transfer learning. IEEE Transactions on Knowledge and Data Engineering. https://doi.org/10.1109/TKDE.2009.191
+
+\item Phankokkruad, M., 2020. COVID-19 Pneumonia Detection in Chest X-ray Images Using Transfer Learning of Convolutional Neural Networks, in: Proceedings of the 3rd International Conference on Data Science and Information Technology. ACM, New York, NY, USA, pp. 147–152. https://doi.org/10.1145/3414274.3414496
+
+\item Phillips, N.A., Rajpurkar, P., Sabini, M., Krishnan, R., Zhou, S., Pareek, A., Phu, N.M., Wang, C., Ng, A.Y., Lungren, M.P., 2020. CheXphoto: 10,000+ Smartphone Photos and Synthetic Photographic Transformations of Chest X-rays for Benchmarking Deep Learning Robustness.
+
+\item Radiological Society of North America, 2018. RSNA Pneumonia Detection Challenge [WWW Document]. URL https://www.kaggle.com/c/rsna-pneumonia-detection-challenge/data (accessed 8.20.20).
+
+\item Rajaraman, S., Siegelman, J., Alderson, P.O., Folio, L.S., Folio, L.R., Antani, S.K., 2020. Iteratively Pruned Deep Learning Ensembles for COVID-19 Detection in Chest X-Rays. IEEE Access 8, 115041–115050. https://doi.org/10.1109/ACCESS.2020.3003810
+
+\item Ross, C., 2020. Debate flares over using AI to detect Covid-19 in lung scans - STAT [WWW Document]. URL https://www.statnews.com/2020/03/30/debate-over-artificial-intelligence-to-detect-covid-19-in-lung-scans/ (accessed 8.27.20).
+
+\item Satyanarayana, M., 2020. Shortage of RNA extraction kits hampers efforts to ramp up COVID-19 coronavirus testing. Chemical and Engineering News.
+
+\item Shi, F., Wang, J., Shi, J., Wu, Z., Wang, Q., Tang, Z., He, K., Shi, Y., Shen, D., 2020. Review of Artificial Intelligence Techniques in Imaging Data Acquisition, Segmentation and Diagnosis for COVID-19. IEEE Reviews in Biomedical Engineering. https://doi.org/10.1109/RBME.2020.2987975
+
+\item Shorten, C., Khoshgoftaar, T.M., 2019. A survey on Image Data Augmentation for Deep Learning. Journal of Big Data 6, 1–48. https://doi.org/10.1186/s40537-019-0197-0
+
+\item The Royal College of Radiologists, 2020. The role of CT in screening elective pre-operative patients | The Royal College of Radiologists [WWW Document]. URL https://www.rcr.ac.uk/college/coronavirus-covid-19-what-rcr-doing/clinical-information/role-ct-chest/role-ct-screening (accessed 8.27.20).
+
+\item Thomsen, M., 2015. Microsoft’s Deep Learning Project Outperforms Humans In Image Recognition [WWW Document]. URL https://www.forbes.com/sites/michaelthomsen/2015/02/19/ microsofts-deep-learning-project-outperforms-humans-in-image-recognition/\#391501bb740b (accessed 8.27.20).
+
+\item Wang, L., Lin, Z.Q., Wong, A., 2020. COVID-Net: A Tailored Deep Convolutional Neural Network Design for Detection of COVID-19 Cases from Chest X-Ray Images.
+
+\item Wang, N., Liu, H., Xu, C., 2020. Deep Learning for The Detection of COVID-19 Using Transfer Learning and Model Integration, in: 2020 IEEE 10th International Conference on Electronics Information and Emergency Communication (ICEIEC). IEEE, pp. 281–284. https://doi.org/10.1109/ICEIEC49280.2020.9152329
+
+\item WHO, 2020. World Health Organization. Naming the coronavirus disease (COVID-19) and the virus that causes it [Internet]. [WWW Document]. March 29. URL https://www.who.int/emergencies/diseases/novel-coronavirus-2019/technical-guidance/naming-the-coronavirus-disease-(covid-2019)-and-the-virus-that-causes-it (accessed 8.20.20).
+
+\item World Health Organization, 2020a. WHO Manifesto for a healthy and green COVID-19 recovery [WWW Document]. URL https://www.who.int/news-room/feature-stories/detail/who-manifesto-for-a-healthy-recovery-from-covid-19 (accessed 8.11.20).
+
+\item World Health Organization, 2020b. Coronavirus disease (COVID-19) Situation Report - 204.
+
+\item Wynants, L., van Calster, B., Collins, G.S., Riley, R.D., Heinze, G., Schuit, E., Bonten, M.M.J., Damen, J.A.A., Debray, T.P.A., de Vos, M., Dhiman, P., Haller, M.C., Harhay, M.O., Henckaerts, L., Kreuzberger, N., Lohmann, A., Luijken, K., Ma, J., Andaur Navarro, C.L., Reitsma, J.B., Sergeant, J.C., Shi, C., Skoetz, N., Smits, L.J.M., Snell, K.I.E., Sperrin, M., Spijker, R., Steyerberg, E.W., Takada, T., van Kuijk, S.M.J., van Royen, F.S., Wallisch, C., Hooft, L., Moons, K.G.M., van Smeden, M., 2020. Prediction models for diagnosis and prognosis of covid-19: Systematic review and critical appraisal. The BMJ 369, 18. https://doi.org/10.1136/bmj.m1328
+
+\item Yang, Y., 2017. Temporal Data Mining Via Unsupervised Ensemble Learning, Temporal Data Mining Via Unsupervised Ensemble Learning. Elsevier. https://doi.org/10.1016/c2016-0-01428-6
+
+\end{itemize}
+
+\end{document}
