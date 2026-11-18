@@ -4,9 +4,18 @@
 /.idea/
 /saved_models/
 /.virtual_documents/
-/scripts/__pycache__/
 /backups/
 
 # Delivery notes, not part of the project
 /ORIGIN.md
 /DELIVERED
+
+# Environment, outputs and caches
+/.venv/
+/runs/
+/results/
+/.keras-cache/
+__pycache__/
+.pytest_cache/
+*.keras
+*.h5

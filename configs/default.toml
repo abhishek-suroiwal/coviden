@@ -1,0 +1,21 @@
+# Settings used by the 2020 notebooks. Paths are relative to the repository root.
+data_dir = "data"
+train_split = "train_split.txt"
+test_split = "test_split.txt"
+model_dir = "saved_models"
+results_dir = "results"
+
+input_size = 480
+weights = "imagenet"   # downloads ImageNet weights on first use
+l2 = 1e-4
+
+epochs = 15
+# batch_size unset: 8, or 32 for VGG16, as in the notebooks
+learning_rate = 2e-4
+class_weight = [1.0, 1.0, 6.0]
+covid_percent = 0.3
+top_percent = 0.08
+augment = true
+early_stopping_patience = 2
+val_fraction = 0.33
+split_seed = 42

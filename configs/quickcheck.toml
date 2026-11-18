@@ -1,0 +1,7 @@
+# Quick check on synthetic data: small images, one epoch, random weights
+# (nothing is downloaded). Paths are filled in by the quickcheck command.
+input_size = 128
+weights = "none"
+epochs = 1
+batch_size = 8
+seed = 0
