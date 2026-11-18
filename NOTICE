@@ -1,0 +1,38 @@
+COVID_DNNS / COVIDEn
+Copyright (C) 2020, 2026 Abhishek Suroiwal
+
+This repository is under the GNU General Public License v3.0 (see LICENSE),
+except for the parts listed below.
+
+Adapted from COVID-Net
+  https://github.com/lindawangg/COVID-Net
+  By the COVID-Net authors (Linda Wang, Zhong Qiu Lin, Alexander Wong and
+  contributors).
+  Licensed under the GNU Affero General Public License v3.0 (see
+  LICENSE-AGPL-3.0).
+
+  - covid_dnns/data.py: image preprocessing (crop_top, central_crop,
+    process_image_file, random_ratio_resize), the augmentation settings and
+    the COVID-19 oversampling generator are adapted from COVID-Net's data.py
+    (BalanceCovidDataset).
+  - notebooks/original/create_COVIDx.ipynb: COVID-Net's script that builds
+    the COVIDx dataset, used with small changes. It credits
+    torchxrayvision for part of its metadata handling.
+  - train_split.txt, test_split.txt: the COVIDx file lists written by that
+    script in 2020.
+
+  Section 13 of GPL-3.0 and of AGPL-3.0 allows these files to be combined
+  with the GPL-3.0 code here. They stay under AGPL-3.0.
+
+Other credits
+  - The plot_confusion_matrix function in the original notebooks is credited
+    there to a Kaggle notebook by grfiv4
+    (https://www.kaggle.com/grfiv4/plot-a-confusion-matrix).
+  - The COVIDx images are not included. They come from the COVID-19 Image
+    Data Collection (Cohen et al.), the Figure 1 and Actualmed COVID-19 chest
+    X-ray datasets (Chung), the COVID-19 Radiography Database (Chowdhury et
+    al.) and the RSNA Pneumonia Detection Challenge, each under its own terms.
+  - The dissertation and presentation PDFs in dissertation/thesis/ contain
+    images from other sources (chest X-rays, a CT scan, a dashboard
+    screenshot, logos). Some are credited on the page, some are not;
+    PUBLIC-READINESS.md lists them.
