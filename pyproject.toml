@@ -1,33 +1,44 @@
 [project]
-name = "covid-dnns"
-version = "1.0.0"
-description = "Fifteen Keras CNNs on the COVIDx chest X-ray dataset, combined by voting and stacking (written in 2020, refactored in 2026)"
+name = "coviden"
+version = "2.0.0"
+description = "Fifteen pretrained CNNs on COVIDx chest X-rays, combined by voting and stacking. An MSc dissertation from 2020, refactored in 2026."
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
 license = "GPL-3.0-only AND AGPL-3.0-only"
 license-files = ["LICENSE", "LICENSE-AGPL-3.0"]
 authors = [{ name = "Abhishek Suroiwal" }]
 dependencies = [
-    "tensorflow==2.21.0",
-    "keras==3.15.1",
-    "numpy==2.5.5",
-    "scipy==1.18.1",
-    "scikit-learn==1.9.1",
-    "opencv-python-headless==5.1.0.95",
+    "tensorflow>=2.21,<2.22",
+    "keras>=3.15,<4",
+    "numpy>=2,<2.6",  # TensorFlow 2.21 fails to import with NumPy 2.6
+    "scikit-learn>=1.6",
+    "opencv-python-headless>=4.10",
 ]
 
-[project.optional-dependencies]
-test = ["pytest==9.2.0"]
-
 [project.scripts]
-covid-dnns = "covid_dnns.cli:main"
+coviden = "coviden.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.14", "scipy>=1.14"]
+figures = ["matplotlib>=3.10"]
 
 [build-system]
-requires = ["setuptools>=69"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.setuptools]
-packages = ["covid_dnns"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/coviden"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "README.md", "NOTICE", "LICENSE", "LICENSE-AGPL-3.0"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

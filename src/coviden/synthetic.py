@@ -1,4 +1,4 @@
-"""Small synthetic stand-in for COVIDx, for the quick check and the tests.
+"""Small synthetic stand-in for COVIDx, for the demo and the tests.
 
 The images are generated shapes, not X-rays: each class has its own pattern
 so the pipeline has something to learn, but nothing measured on them says
@@ -12,7 +12,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .data import CLASSES, Record, write_split
+from . import CLASSES
+from .data import Record, write_split
 
 
 def _image(label: str, rng: np.random.Generator, height: int, width: int) -> np.ndarray:
@@ -30,24 +31,30 @@ def _image(label: str, rng: np.random.Generator, height: int, width: int) -> np.
     return np.clip(img, 0, 255).astype("uint8")
 
 
-def make_dataset(out_dir: str | Path, train_counts=(40, 40, 16), test_counts=(10, 10, 6),
-                 height: int = 200, width: int = 180, seed: int = 0) -> tuple[Path, Path, Path]:
-    """Write <out>/data/{train,test}/*.png and COVIDx-style split files.
+def make_dataset(
+    out_dir: str | Path,
+    train_counts=(40, 40, 16),
+    test_counts=(10, 10, 6),
+    height: int = 200,
+    width: int = 180,
+    seed: int = 0,
+) -> tuple[Path, Path, Path]:
+    """Write <out>/images/{train,test}/*.png and COVIDx-style split files.
 
-    Returns (data_dir, train_split_path, test_split_path).
+    Returns (image_dir, train_split_path, test_split_path).
     """
     out = Path(out_dir)
     rng = np.random.default_rng(seed)
-    data_dir = out / "data"
+    image_dir = out / "images"
     paths = {}
     for folder, counts in (("train", train_counts), ("test", test_counts)):
-        (data_dir / folder).mkdir(parents=True, exist_ok=True)
+        (image_dir / folder).mkdir(parents=True, exist_ok=True)
         records = []
-        for label, n in zip(CLASSES, counts):
+        for label, n in zip(CLASSES, counts, strict=True):
             for i in range(n):
                 name = f"{folder}-{label.lower()}-{i:03d}.png"
-                cv2.imwrite(str(data_dir / folder / name), _image(label, rng, height, width))
+                cv2.imwrite(str(image_dir / folder / name), _image(label, rng, height, width))
                 records.append(Record(f"syn{len(records)}", name, label, "synthetic"))
         paths[folder] = out / f"{folder}_split.txt"
         write_split(paths[folder], records)
-    return data_dir, paths["train"], paths["test"]
+    return image_dir, paths["train"], paths["test"]

@@ -1,22 +1,11 @@
-# Original entries (2020)
-/data/
-/venv/
-/.idea/
-/saved_models/
-/.virtual_documents/
-/backups/
-
-# Delivery notes, not part of the project
-/ORIGIN.md
-/DELIVERED
-
-# Environment, outputs and caches
-/.venv/
+# Images are not included and must not be committed: each source has its own terms.
+/data/images/
 /runs/
-/results/
-/.keras-cache/
+/.venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
 *.keras
 *.h5
-*.egg-info/

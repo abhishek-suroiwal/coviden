@@ -1,0 +1,21 @@
+# The settings the 2020 notebooks used. They are also the defaults in
+# src/coviden/config.py. Copy this file to try others:
+#   coviden train MobileNetV2 --config my.toml
+image_dir = "data/images"
+train_split = "data/train_split.txt"
+test_split = "data/test_split.txt"
+
+input_size = 480
+weights = "imagenet"
+l2 = 1e-4
+
+epochs = 15
+# batch_size is not set: 8, or 32 for VGG16
+learning_rate = 2e-4
+class_weight = [1.0, 1.0, 6.0]
+covid_percent = 0.3
+top_percent = 0.08
+augment = true
+early_stopping_patience = 2
+val_fraction = 0.33
+split_seed = 42

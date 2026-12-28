@@ -1,70 +1,98 @@
+import dataclasses
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
+from scipy import ndimage
 
-from covid_dnns import data
+from coviden import CLASSES, COVID, data
 
 REPO = Path(__file__).resolve().parent.parent
 
 
-def test_read_split_on_the_shipped_covidx_files():
-    train = data.read_split(REPO / "train_split.txt")
-    test = data.read_split(REPO / "test_split.txt")
-    assert len(train) == 13925 and len(test) == 1579
-    counts = {c: sum(r.label == c for r in test) for c in data.CLASSES}
-    assert counts == {"normal": 885, "pneumonia": 594, "COVID-19": 100}
+def test_the_2020_image_lists():
+    train = data.read_split(REPO / "data" / "train_split.txt")
+    test = data.read_split(REPO / "data" / "test_split.txt")
+    assert len(train) == 13925
+    assert [sum(r.label == c for r in test) for c in CLASSES] == [885, 594, 100]
+    assert not {r.patient_id for r in train} & {r.patient_id for r in test}
 
 
-def test_crops_and_resize():
-    img = np.zeros((200, 180, 3), dtype=np.uint8)
-    assert data.crop_top(img, 0.1).shape == (180, 180, 3)
-    assert data.central_crop(np.zeros((100, 60, 3))).shape == (60, 60, 3)
+def test_crop_takes_the_top_then_the_central_square():
+    img = np.arange(200)[:, None] * np.ones((1, 160), int)
+    out = data.crop(img, 0.1)  # rows 20 to 199 are left, then the middle 160 of them
+    assert out.shape == (160, 160)
+    assert (out[0, 0], out[-1, 0]) == (30, 189)
 
 
-def test_random_ratio_resize_keeps_shape_at_any_size():
+def test_warp_matches_the_scipy_transform_keras_2_used():
+    """Same geometry as Keras 2's apply_affine_transform, away from the border."""
     rng = np.random.default_rng(0)
-    img = np.full((96, 96, 3), 128, dtype=np.uint8)
-    for _ in range(20):
-        assert data.random_ratio_resize(img, prob=1.0, rng=rng).shape == (96, 96, 3)
+    img = cv2.GaussianBlur((rng.random((96, 96, 3)) * 255).astype("float32"), (9, 9), 0)
+    degrees, shift_y, shift_x, zoom_y, zoom_x = 7.0, 4.5, -6.0, 0.9, 1.1
+
+    t = np.deg2rad(degrees)
+    rotate = np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
+    shift = np.array([[1, 0, shift_y], [0, 1, shift_x], [0, 0, 1]])
+    zoom = np.diag([zoom_y, zoom_x, 1])
+    centre = 96 / 2 - 0.5
+    there = np.array([[1, 0, centre], [0, 1, centre], [0, 0, 1]])
+    back = np.array([[1, 0, -centre], [0, 1, -centre], [0, 0, 1]])
+    m = there @ rotate @ shift @ zoom @ back
+    expected = np.stack(
+        [ndimage.affine_transform(img[..., c], m[:2, :2], m[:2, 2], order=1) for c in range(3)], -1
+    )
+    actual = data.warp(img, degrees, shift_y, shift_x, zoom_y, zoom_x)
+    assert np.abs(actual - expected)[16:-16, 16:-16].max() < 1.0
 
 
-def test_augmentation_keeps_shape_and_range():
-    rng = np.random.default_rng(0)
-    img = (np.random.default_rng(1).random((64, 64, 3)) * 255).astype(np.uint8)
-    out = data.apply_augmentation(img, rng=rng)
-    assert out.shape == img.shape and out.dtype == np.float32
-    assert out.min() >= 0 and out.max() <= 255
+@pytest.mark.parametrize("size", [64, 97, 480])
+def test_augmentation_keeps_the_shape_and_range(size):
+    img = (np.random.default_rng(1).random((size, size, 3)) * 255).astype("uint8")
+    for seed in range(12):
+        out = data.augment(img, np.random.default_rng(seed))
+        assert out.shape == img.shape and out.dtype == np.float32
+        assert out.min() >= 0 and out.max() <= 255
 
 
-def test_processed_generator_order_and_last_batch(synthetic):
-    data_dir, _, test_split = synthetic
-    records = data.read_split(test_split)
-    gen = data.ProcessedGenerator(data_dir, records, folder="test", batch_size=8, input_size=64)
-    assert len(gen) == 4  # 26 images
-    x, y = gen[0]
-    assert x.shape == (8, 64, 64, 3) and 0 <= x.min() and x.max() <= 1
-    np.testing.assert_array_equal(y.argmax(1), gen.labels[:8])
-    x_last, y_last = gen[3]
-    assert x_last.shape[0] == 2 and y_last.shape == (2, 3)  # no blank padding rows
+def test_ordered_batches(cfg):
+    records = data.read_split(cfg.test_split)
+    batches = data.Batches(records, cfg, "test", batch_size=8)
+    assert len(batches) == 4  # 26 images
+    x, y = batches[0]
+    assert x.shape == (8, 64, 64, 3) and x.min() >= 0 and x.max() <= 1
+    assert y.argmax(axis=1).tolist() == [r.y for r in records[:8]]
+    assert batches[3][0].shape[0] == 2  # the last batch is not padded
 
 
-def test_balanced_generator_puts_covid_in_every_batch(synthetic):
-    data_dir, train_split, _ = synthetic
-    records = data.read_split(train_split)
-    gen = data.BalancedGenerator(data_dir, records, batch_size=8, input_size=64, seed=0)
-    assert len(gen) == 10  # 80 normal + pneumonia images / 8
-    for idx in range(len(gen)):
-        batch = gen.batch_records(idx)
-        n_covid = sum(r.label == "COVID-19" for r in batch)
-        assert n_covid == max(int(len(batch) * 0.3), 1)
-    x, y = gen[0]
-    assert x.shape == (8, 64, 64, 3) and y.shape == (8, 3)
-    assert y.sum(axis=0)[2] == 2
+def test_every_training_batch_has_covid_images(cfg):
+    batches = data.BalancedBatches(data.read_split(cfg.train_split), cfg, batch_size=8)
+    assert len(batches) == 10  # 80 normal and pneumonia images
+    for idx in range(len(batches)):
+        assert sum(r.y == COVID for r in batches.pick(idx, batches.rng(idx))) == 2
+    assert batches[0][1].sum(axis=0)[COVID] == 2
 
 
-def test_balanced_generator_needs_both_groups(synthetic):
-    data_dir, train_split, _ = synthetic
-    normal_only = [r for r in data.read_split(train_split) if r.label == "normal"]
-    with pytest.raises(ValueError):
-        data.BalancedGenerator(data_dir, normal_only)
+def test_a_seed_gives_the_same_batches_in_any_order(cfg):
+    records = data.read_split(cfg.train_split)
+    first = data.BalancedBatches(records, cfg, batch_size=8)
+    second = data.BalancedBatches(records, cfg, batch_size=8)
+    forwards = {i: first[i][0] for i in (0, 1, 2)}
+    backwards = {i: second[i][0] for i in (2, 1, 0)}
+    for i in forwards:
+        np.testing.assert_array_equal(forwards[i], backwards[i])
+    second.on_epoch_end()
+    assert not np.array_equal(second[0][0], forwards[0])
+
+
+def test_training_needs_covid_and_other_images(cfg):
+    records = [r for r in data.read_split(cfg.train_split) if r.y != COVID]
+    with pytest.raises(ValueError, match="COVID-19"):
+        data.BalancedBatches(records, cfg, batch_size=8)
+
+
+def test_a_missing_image_is_named(cfg):
+    lost = dataclasses.replace(data.read_split(cfg.test_split)[0], filename="nope.png")
+    with pytest.raises(FileNotFoundError, match=r"nope\.png"):
+        data.Batches([lost], cfg, "test", batch_size=1)[0]
