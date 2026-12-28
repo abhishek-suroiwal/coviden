@@ -1,18 +1,19 @@
-"""Draw the README figures from results/recorded.json, in light and dark.
+"""Turn the results recorded in 2020 into the table and the README chart."""
 
-uv run --group figures scripts/make_figures.py
-"""
-
-from pathlib import Path
+import io
 
 import matplotlib
 
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
 
-from coviden import results
+from ... import recorded
 
-OUT = Path("docs/images")
+
+def make_table(recorded_2020: dict) -> str:
+    return recorded.as_markdown(recorded.rows(recorded_2020)) + "\n"
+
+
 THEMES = {
     "light": {
         "surface": "#ffffff", "ink": "#191919", "soft": "#666666", "grid": "#e7e7e7",
@@ -39,11 +40,10 @@ LABELS = {
 }
 
 
-def draw(theme: str) -> None:
+def _draw(table: list[dict], theme: str) -> str:
     c = THEMES[theme]
     fig, ax = plt.subplots(figsize=(8.4, 5.0), facecolor=c["surface"])
     ax.set_facecolor(c["surface"])
-    table = results.rows(results.load())
     for group, (label, marker) in GROUPS.items():
         points = [r for r in table if r["group"] == group]
         ax.scatter(
@@ -76,19 +76,15 @@ def draw(theme: str) -> None:
         loc="lower left", frameon=False, labelcolor=c["ink"], fontsize=10.5, handletextpad=0.3
     )
     fig.tight_layout()
-    path = OUT / f"results-{theme}.svg"
-    fig.savefig(path, facecolor=c["surface"], metadata={"Date": None})
-    text = path.read_text(encoding="utf-8")
-    path.write_text("\n".join(s.rstrip() for s in text.splitlines()) + "\n", encoding="utf-8")
-    fig.savefig(f"runs/results-{theme}.png", facecolor=c["surface"], dpi=110)
+    svg = io.StringIO()
+    fig.savefig(svg, format="svg", facecolor=c["surface"], metadata={"Date": None})
     plt.close(fig)
+    return "\n".join(line.rstrip() for line in svg.getvalue().splitlines()) + "\n"
 
 
-if __name__ == "__main__":
-    matplotlib.rcParams.update(
-        {"svg.hashsalt": "coviden", "font.family": ["Helvetica", "Arial", "DejaVu Sans"]}
-    )
-    OUT.mkdir(parents=True, exist_ok=True)
-    Path("runs").mkdir(exist_ok=True)
-    for name in THEMES:
-        draw(name)
+def draw_charts(recorded_2020: dict) -> tuple[str, str]:
+    """The README chart for light and dark pages, as SVG text."""
+    style = {"svg.hashsalt": "coviden", "font.family": ["Helvetica", "Arial", "DejaVu Sans"]}
+    table = recorded.rows(recorded_2020)
+    with matplotlib.rc_context(style):
+        return _draw(table, "light"), _draw(table, "dark")

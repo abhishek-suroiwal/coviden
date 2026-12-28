@@ -1,6 +1,12 @@
 # Images are not included and must not be committed: each source has its own terms.
-/data/images/
-/runs/
+/data/*
+!/data/01_raw/
+/data/01_raw/*
+!/data/01_raw/*_split.txt
+# Your own settings stay on your computer.
+/conf/local/*
+!/conf/local/.gitkeep
+/.viz/
 /.venv/
 __pycache__/
 .pytest_cache/

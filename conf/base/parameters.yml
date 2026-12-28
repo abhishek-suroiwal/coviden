@@ -1,0 +1,28 @@
+# The settings the 2020 notebooks used.
+
+training:
+  input_size: 480
+  weights: imagenet  # "none" starts from random weights and downloads nothing
+  l2: 0.0001
+  epochs: 15
+  batch_size: null  # null means 8, or 32 for VGG16
+  learning_rate: 0.0002
+  class_weight: [1.0, 1.0, 6.0]  # normal, pneumonia, COVID-19
+  covid_percent: 0.3  # share of every training batch that is COVID-19
+  augment: true
+  early_stopping_patience: 2
+  seed: null  # set it for repeatable runs
+  workers: ${globals:workers}
+
+# The part of the training list kept back to decide when to stop training.
+# Stacking is checked on the same images.
+holdout:
+  fraction: 0.33
+  seed: 42
+
+prediction:
+  batch_size: 8
+  workers: ${globals:workers}
+
+stacking:
+  class_weight: [1.0, 2.5, 30.0]

@@ -1,0 +1,14 @@
+# Small enough to finish in seconds. The rest comes from conf/base.
+training:
+  input_size: 128
+  weights: none
+  epochs: 1
+  batch_size: 8
+  seed: 0
+
+made_up_images:
+  train: [40, 40, 16]  # normal, pneumonia, COVID-19
+  test: [10, 10, 6]
+  height: 200
+  width: 180
+  seed: 0

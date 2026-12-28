@@ -11,15 +11,15 @@ Adapted from COVID-Net
   Licensed under the GNU Affero General Public License v3.0 (see
   LICENSE-AGPL-3.0).
 
-  - src/coviden/data.py: the image preprocessing (crop, load_image,
+  - src/coviden/images.py: the image preprocessing (crop, load_image,
     random_ratio_resize), the augmentation settings and the COVID-19
     oversampling (BalancedBatches) are adapted from COVID-Net's data.py.
     Changed in 2020 and 2026; docs/changes.md says how.
   - notebooks/2020/create_COVIDx.ipynb: COVID-Net's script that builds
     the COVIDx dataset, used with small changes. It credits
     torchxrayvision for part of its metadata handling.
-  - data/train_split.txt, data/test_split.txt: the COVIDx file lists written by that
-    script in 2020.
+  - data/01_raw/train_split.txt, data/01_raw/test_split.txt: the COVIDx file
+    lists written by that script in 2020.
 
   Section 13 of GPL-3.0 and of AGPL-3.0 allows these files to be combined
   with the GPL-3.0 code here. They stay under AGPL-3.0.

@@ -1,26 +1,16 @@
 """The results recorded in 2020, worked out again from their confusion matrices.
 
-results/recorded.json holds the 25 matrices printed by the 2020 notebooks and
+results/2020/recorded.json holds the 25 matrices printed by the 2020 notebooks and
 the figures printed in the dissertation (Tables II and III). Nothing is
 retrained here.
 """
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from . import CLASSES
 from .metrics import score
 
-RECORDED = Path("results/recorded.json")
 CHOSEN = ("stacking", "5")  # the ensemble the dissertation proposes as COVIDEn
-
-
-def load(path: str | Path = RECORDED) -> dict:
-    if not Path(path).exists():
-        raise FileNotFoundError(f"{path} not found. Run this from the top of the repository.")
-    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def rows(recorded: dict) -> list[dict]:

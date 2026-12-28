@@ -1,0 +1,2 @@
+# Kedro can send usage statistics to its maintainers. This project does not.
+consent: false

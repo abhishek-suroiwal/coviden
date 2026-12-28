@@ -1,79 +1,77 @@
-import dataclasses
-import json
-import os
-import subprocess
-import sys
-from pathlib import Path
+import logging
 
 import pytest
+from conftest import REPO
+from kedro.io import DatasetError
+from omegaconf import OmegaConf
 
-from coviden import cli, registry
-from coviden.config import Config, load_config
-
-REPO = Path(__file__).resolve().parent.parent
-
-
-def test_train_then_ensembles_run_each_network_once(cfg, monkeypatch):
-    from coviden import train
-
-    names = ["MobileNet", "MobileNetV2"]
-    quick = dataclasses.replace(cfg, epochs=1)
-    for name in names:
-        assert train.train_network(name, quick, verbose=0)["test"]["n"] == 26
-    predictions = train.Predictions(quick)
-    voting = train.run_ensemble("voting", names, quick, predictions)
-    assert voting["test"]["n"] == 26 and predictions.runs == 2
-    stacking = train.run_ensemble("stacking", names, quick, predictions)
-    assert stacking["validation"]["n"] == 32
-    assert predictions.runs == 6  # two more image sets for each network, the test set is reused
-
-    again = train.Predictions(quick)  # a new session reads the files
-    assert train.run_ensemble("stacking", names, quick, again)["test"] == stacking["test"]
-    assert again.runs == 0
-
-    train.train_network("MobileNet", dataclasses.replace(quick, seed=1), verbose=0)
-    after = train.Predictions(quick)  # a retrained network is run again
-    train.run_ensemble("voting", names, quick, after)
-    assert after.runs == 1
+from coviden import networks
+from coviden.pipeline_registry import DEMO_NETWORKS, register_pipelines
 
 
-def test_an_untrained_network_gives_a_clear_error(cfg, tmp_path, capsys):
-    args = ["ensemble", "voting", "--size", "3", "--run-dir", str(tmp_path)]
-    args += ["--image-dir", cfg.image_dir, "--test-split", cfg.test_split]
-    assert cli.main(args) == 2
-    assert "coviden train VGG16" in capsys.readouterr().err
+@pytest.fixture(scope="module")
+def after_demo(project):
+    project(pipeline_names=["demo"])
+    return project
 
 
-def test_the_2020_settings_file_matches_the_defaults():
-    assert load_config(REPO / "configs" / "2020.toml") == Config()
+def ran(caplog) -> set[str]:
+    lines = [r.getMessage() for r in caplog.records]
+    return {m.removeprefix("Completed node: ") for m in lines if m.startswith("Completed node: ")}
 
 
-def test_an_unknown_setting_is_refused(tmp_path):
-    path = tmp_path / "bad.toml"
-    path.write_text("epoch = 3\n")
-    with pytest.raises(ValueError, match="epoch"):
-        load_config(path)
+def test_the_demo_runs_from_images_to_scores(after_demo):
+    catalog = after_demo.catalog()
+    for name in DEMO_NETWORKS:
+        assert catalog.load(f"{name}.scores")["test"]["n"] == 26
+        assert catalog.load(f"{name}.train_predictions").shape == (96, 3)
+    assert catalog.load("voting_2.scores")["test"]["n"] == 26
+    assert catalog.load("stacking_2.scores")["validation"]["n"] == 32
 
 
-def test_the_demo_will_not_clear_a_folder_it_did_not_make(tmp_path, capsys):
-    (tmp_path / "mine.txt").write_text("keep")
-    assert cli.main(["demo", "--out", str(tmp_path)]) == 2
-    assert (tmp_path / "mine.txt").read_text() == "keep"
+def test_a_changed_network_makes_only_its_own_predictions_stale(after_demo, caplog):
+    catalog = after_demo.catalog()
+    model = catalog.load("MobileNet.model")
+    model.layers[-1].bias.assign([5.0, 0.0, 0.0])
+    catalog.save("MobileNet.model", model)
+    with pytest.raises(DatasetError, match="out of date"):
+        catalog.load("MobileNet.test_predictions")
 
-
-def test_light_commands_do_not_load_tensorflow():
-    code = (
-        "import sys; from coviden import cli; cli.main(['networks']); cli.main(['results']);"
-        "sys.exit('tensorflow' in sys.modules or 'keras' in sys.modules)"
+    caplog.set_level(logging.INFO)
+    after_demo(
+        pipeline_names=["predict"], namespaces=list(DEMO_NETWORKS), only_missing_outputs=True
     )
-    env = {**os.environ, "PYTHONPATH": str(REPO / "src")}
-    assert subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env).returncode == 0
+    assert ran(caplog) == {"MobileNet.predict_train", "MobileNet.predict_test"}
+    assert after_demo.catalog().load("MobileNet.test_predictions").shape == (26, 3)
 
 
-def test_score_files_hold_the_settings(cfg):
-    path = cfg.score_dir / "voting-2.json"
-    if not path.exists():
-        pytest.skip("written by the pipeline test")
-    saved = json.loads(path.read_text())
-    assert saved["config"]["input_size"] == 64
-    assert set(saved["networks"]) <= set(registry.NETWORKS)
+def test_the_full_run_covers_every_network_and_ensemble():
+    pipelines = register_pipelines()
+    assert {n.namespace for n in pipelines["train"].nodes} == set(networks.NETWORKS)
+    assert len(pipelines["predict"].nodes) == 30
+    assert {n.namespace for n in pipelines["ensemble"].nodes} == set(networks.recorded_ensembles())
+    # Everything it needs from outside is the images, their lists and the settings.
+    outside = {i for i in pipelines["__default__"].inputs() if not i.startswith("params:")}
+    assert outside == {"train_list", "train_images", "test_list", "test_images"}
+
+
+def test_the_base_settings_are_the_2020_values():
+    settings = OmegaConf.load(REPO / "conf" / "base" / "parameters.yml")
+    shared = OmegaConf.load(REPO / "conf" / "base" / "globals.yml")
+    training = {k: settings.training[k] for k in settings.training if k != "workers"}
+    assert training == {
+        "input_size": 480,
+        "weights": "imagenet",
+        "l2": 1e-4,
+        "epochs": 15,
+        "batch_size": None,
+        "learning_rate": 2e-4,
+        "class_weight": [1.0, 1.0, 6.0],
+        "covid_percent": 0.3,
+        "augment": True,
+        "early_stopping_patience": 2,
+        "seed": None,
+    }
+    assert settings.holdout == {"fraction": 0.33, "seed": 42}
+    assert settings.stacking.class_weight == [1.0, 2.5, 30.0]
+    assert shared.top_percent == 0.08

@@ -1,0 +1,3 @@
+root: data/demo
+top_percent: 0.08
+workers: 4

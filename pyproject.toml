@@ -1,7 +1,7 @@
 [project]
 name = "coviden"
-version = "2.0.0"
-description = "Fifteen pretrained CNNs on COVIDx chest X-rays, combined by voting and stacking. An MSc dissertation from 2020, refactored in 2026."
+version = "3.0.0"
+description = "Fifteen pretrained CNNs on COVIDx chest X-rays, combined by voting and stacking. An MSc dissertation from 2020, rebuilt with Kedro in 2026."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 license = "GPL-3.0-only AND AGPL-3.0-only"
@@ -13,14 +13,22 @@ dependencies = [
     "numpy>=2,<2.6",  # TensorFlow 2.21 fails to import with NumPy 2.6
     "scikit-learn>=1.6",
     "opencv-python-headless>=4.10",
+    "kedro>=1.9,<2",
+    "kedro-datasets>=10,<11",
+    "matplotlib>=3.10",
 ]
-
-[project.scripts]
-coviden = "coviden.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9", "ruff>=0.14", "scipy>=1.14"]
-figures = ["matplotlib>=3.10"]
+viz = [
+    "kedro-viz>=12.6",
+]
+
+[tool.kedro]
+package_name = "coviden"
+project_name = "COVIDEn"
+kedro_init_version = "1.9.0"
+source_dir = "src"
 
 [build-system]
 requires = ["hatchling"]
@@ -42,4 +50,5 @@ ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]

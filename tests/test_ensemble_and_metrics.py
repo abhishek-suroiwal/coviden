@@ -1,20 +1,20 @@
 import numpy as np
 import pytest
 
-from coviden import ensemble, metrics
+from coviden import ensembling, metrics
 
 
 def test_voting_adds_probabilities():
     a = np.array([[0.4, 0.6, 0.0], [0.1, 0.2, 0.7]])
     b = np.array([[0.9, 0.1, 0.0], [0.3, 0.3, 0.4]])
-    assert ensemble.vote([a, b]).tolist() == [0, 2]
+    assert ensembling.vote([a, b]).tolist() == [0, 2]
 
 
 def test_stacking_uses_the_notebooks_column_order():
     probs = list(np.random.default_rng(0).dirichlet([1, 1, 1], size=(4, 10)))
     stacked = np.dstack(probs)
     expected = stacked.reshape(stacked.shape[0], -1)
-    np.testing.assert_array_equal(ensemble.stack_features(probs), expected)
+    np.testing.assert_array_equal(ensembling.stack_features(probs), expected)
 
 
 def test_stacking_learns_which_network_to_trust():
@@ -22,13 +22,13 @@ def test_stacking_learns_which_network_to_trust():
     y = rng.integers(0, 3, 300)
     good = np.eye(3)[y] * 0.8 + 0.2 / 3
     noise = rng.dirichlet([1, 1, 1], size=300)
-    model = ensemble.fit_stacker([noise, good], y)
-    assert (ensemble.stacked_predict(model, [noise, good]) == y).mean() > 0.95
+    model = ensembling.fit_stacker([noise, good], y, class_weight=[1, 2.5, 30])
+    assert (ensembling.stacked_predict(model, [noise, good]) == y).mean() > 0.95
 
 
 def test_an_ensemble_needs_predictions():
     with pytest.raises(ValueError, match="at least one"):
-        ensemble.vote([])
+        ensembling.vote([])
 
 
 def test_scores_of_the_coviden_matrix():

@@ -1,0 +1,4 @@
+# Shared by the catalog and the parameters.
+root: data  # everything the pipelines read and write is under here
+top_percent: 0.08  # the strip cut off the top of every image, where scanners print text
+workers: 4  # threads that load and augment images

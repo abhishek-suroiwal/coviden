@@ -1,0 +1,57 @@
+# Where every file lives. Names in {braces} are patterns, so one entry covers
+# all fifteen networks and all ten ensembles.
+
+# --- Images and image lists. The X-rays are not in the repository. ---
+
+"{images}_list":
+  type: coviden.datasets.ImageList
+  filepath: ${globals:root}/01_raw/{images}_split.txt
+
+"{images}_images":
+  type: coviden.datasets.ImageFolder
+  filepath: ${globals:root}/01_raw/images/{images}
+  top_percent: ${globals:top_percent}
+
+# --- What the networks produce ---
+
+"{network}.model":
+  type: coviden.datasets.KerasModel
+  filepath: ${globals:root}/06_models/{network}.keras
+
+"{network}.{images}_predictions":
+  type: coviden.datasets.Predictions
+  filepath: ${globals:root}/07_model_output/{network}-{images}.npz
+  # If one of these changes, the predictions no longer count as made.
+  made_from:
+    model:
+      filepath: ${globals:root}/06_models/{network}.keras
+    images:
+      filepath: ${globals:root}/01_raw/{images}_split.txt
+  settings:
+    top_percent: ${globals:top_percent}
+
+"{network}.history":
+  type: json.JSONDataset
+  filepath: ${globals:root}/08_reporting/history/{network}.json
+  save_args:
+    indent: 2
+
+"{system}.scores":
+  type: json.JSONDataset
+  filepath: ${globals:root}/08_reporting/scores/{system}.json
+  save_args:
+    indent: 2
+
+# --- The results recorded in 2020 ---
+
+recorded_2020:
+  type: json.JSONDataset
+  filepath: results/2020/recorded.json
+
+results_table:
+  type: text.TextDataset
+  filepath: ${globals:root}/08_reporting/results-2020.md
+
+"results_chart_{theme}":
+  type: text.TextDataset
+  filepath: docs/images/results-{theme}.svg

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""COVIDx split files, image preprocessing, augmentation and batches.
+"""COVIDx image lists, image preprocessing, augmentation and batches.
 
 The preprocessing, the augmentation settings and the COVID-19 oversampling are
 adapted from COVID-Net's data.py (https://github.com/lindawangg/COVID-Net,
@@ -12,15 +12,16 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import keras
 import numpy as np
+from sklearn.model_selection import train_test_split
 
 from . import CLASSES, COVID
-from .config import Config
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,18 @@ def write_split(path: str | os.PathLike, records: list[Record]) -> None:
             f.write(f"{r.patient_id} {r.filename} {r.label} {r.source}\n")
 
 
+def holdout_positions(count: int, holdout: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Which images train and which are kept back: a third, with a fixed seed, as in 2020."""
+    return train_test_split(
+        np.arange(count), test_size=holdout["fraction"], random_state=holdout["seed"]
+    )
+
+
+def split_holdout(records: list[Record], holdout: dict) -> tuple[list[Record], list[Record]]:
+    train, val = holdout_positions(len(records), holdout)
+    return [records[i] for i in train], [records[i] for i in val]
+
+
 # --- Preprocessing (from COVID-Net) ----------------------------------------
 
 
@@ -73,6 +86,17 @@ def load_image(path: str | os.PathLike, top_percent: float, size: int) -> np.nda
     if img is None:
         raise FileNotFoundError(f"Could not read image {path}")
     return cv2.resize(crop(img, top_percent), (size, size))
+
+
+class Images:
+    """One folder of images. `images(name, size)` reads, crops and resizes one."""
+
+    def __init__(self, folder: str | os.PathLike, top_percent: float):
+        self.folder = Path(folder)
+        self.top_percent = top_percent
+
+    def __call__(self, filename: str, size: int) -> np.ndarray:
+        return load_image(self.folder / filename, self.top_percent, size)
 
 
 def random_ratio_resize(
@@ -162,17 +186,24 @@ def augment(img: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 
 
 class Batches(keras.utils.PyDataset):
-    """Ordered batches with no augmentation, for validation, test and stacking.
+    """Ordered batches with no augmentation, for validation and predictions.
 
-    `folder` is "train" for images from the training list, "test" for the test
-    list. Keras loads several batches at once, on `cfg.workers` threads.
+    `images(name, size)` gives one image. Keras loads several batches at once,
+    on `workers` threads.
     """
 
-    def __init__(self, records: list[Record], cfg: Config, folder: str, batch_size: int):
-        super().__init__(workers=cfg.workers)
+    def __init__(
+        self,
+        records: list[Record],
+        images: Callable[[str, int], np.ndarray],
+        size: int,
+        batch_size: int,
+        workers: int = 1,
+    ):
+        super().__init__(workers=workers)
         self.records = list(records)
-        self.cfg = cfg
-        self.folder = Path(cfg.image_dir) / folder
+        self.images = images
+        self.size = size
         self.batch_size = batch_size
 
     def __len__(self) -> int:
@@ -181,8 +212,8 @@ class Batches(keras.utils.PyDataset):
     def _slice(self, items: list[Record], idx: int) -> list[Record]:
         return items[idx * self.batch_size : (idx + 1) * self.batch_size]
 
-    def _load(self, record: Record) -> np.ndarray:
-        return load_image(self.folder / record.filename, self.cfg.top_percent, self.cfg.input_size)
+    def _load(self, records: list[Record]) -> list[np.ndarray]:
+        return [self.images(r.filename, self.size) for r in records]
 
     @staticmethod
     def _arrays(images: list[np.ndarray], records: list[Record]) -> tuple[np.ndarray, np.ndarray]:
@@ -192,7 +223,7 @@ class Batches(keras.utils.PyDataset):
 
     def __getitem__(self, idx: int) -> tuple[np.ndarray, np.ndarray]:
         records = self._slice(self.records, idx)
-        return self._arrays([self._load(r) for r in records], records)
+        return self._arrays(self._load(records), records)
 
 
 class BalancedBatches(Batches):
@@ -206,13 +237,25 @@ class BalancedBatches(Batches):
     the batch number. Threads therefore cannot change what a seed gives.
     """
 
-    def __init__(self, records: list[Record], cfg: Config, batch_size: int):
-        super().__init__(records, cfg, "train", batch_size)
+    def __init__(
+        self,
+        records: list[Record],
+        images: Callable[[str, int], np.ndarray],
+        size: int,
+        batch_size: int,
+        workers: int = 1,
+        covid_percent: float = 0.3,
+        augment: bool = True,
+        seed: int | None = None,
+    ):
+        super().__init__(records, images, size, batch_size, workers)
         self.covid = [r for r in records if r.y == COVID]
         self.others = [r for r in records if r.y != COVID]
         if not self.covid or not self.others:
             raise ValueError("training needs both COVID-19 and other images")
-        self.seed = cfg.seed if cfg.seed is not None else np.random.SeedSequence().entropy
+        self.covid_percent = covid_percent
+        self.augment = augment
+        self.seed = seed if seed is not None else np.random.SeedSequence().entropy
         self.epoch = -1
         self.on_epoch_end()
 
@@ -229,7 +272,7 @@ class BalancedBatches(Batches):
 
     def pick(self, idx: int, rng: np.random.Generator) -> list[Record]:
         batch = self._slice(self.epoch_order, idx)
-        n_covid = max(int(len(batch) * self.cfg.covid_percent), 1)
+        n_covid = max(int(len(batch) * self.covid_percent), 1)
         n_covid = min(n_covid, len(batch), len(self.covid))
         places = rng.choice(len(batch), size=n_covid, replace=False)
         images = rng.choice(len(self.covid), size=n_covid, replace=False)
@@ -240,7 +283,7 @@ class BalancedBatches(Batches):
     def __getitem__(self, idx: int) -> tuple[np.ndarray, np.ndarray]:
         rng = self.rng(idx)
         records = self.pick(idx, rng)
-        images = [self._load(r) for r in records]
-        if self.cfg.augment:
+        images = self._load(records)
+        if self.augment:
             images = [augment(img, rng) for img in images]
         return self._arrays(images, records)

@@ -8,8 +8,9 @@ The networks, the head, the loss, the class weights, the image preparation, the 
 
 ## Better
 
-- **One package.** Fifteen notebooks differed only in the name of the network. They are now one list and one `train` command. Ten ensemble notebooks are now one `ensemble` command.
-- **Each network runs once.** The notebooks loaded every network again for every ensemble. Predictions are now kept on disk and reused, and only one network is in memory at a time.
+- **One project.** Fifteen notebooks differed only in the name of the network. They are now one training step, used fifteen times. Ten ensemble notebooks are now two functions.
+- **Kedro.** The steps are Kedro pipelines, added in December 2026. The 2020 work did not use it. File paths are in one catalog and settings in one file, so the code has neither.
+- **Each network runs once.** The notebooks loaded every network again for every ensemble. Predictions are now kept on disk and shared by all ten, and only one network is in memory at a time. A file of predictions remembers the network, image list and crop it was made from, and is refused if any of them changes.
 - **Faster images.** The random rotation, shift and zoom is one OpenCV call, not three SciPy calls. Images load on several threads. On an Apple M4, augmenting one 480-pixel image went from 13.7 ms to 2.3 ms compared with a first tidy-up of the code from November 2026.
 - **Repeatable.** With a seed, a batch is the same whatever order the threads finish in.
 - **Tested.** The tests cover all fifteen networks, the image steps, both ensembles, the whole pipeline on made-up images, and every recorded result against the notebook that printed it.

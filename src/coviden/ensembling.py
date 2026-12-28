@@ -2,7 +2,7 @@
 
 * Voting adds the probabilities up and takes the largest (soft voting).
 * Stacking puts the probabilities side by side and fits a logistic
-  regression on them, with class weights normal 1, pneumonia 2.5, COVID-19 30.
+  regression on them.
 """
 
 from __future__ import annotations
@@ -14,8 +14,6 @@ import numpy as np
 
 if TYPE_CHECKING:
     from sklearn.linear_model import LogisticRegression
-
-STACKING_CLASS_WEIGHT = {0: 1, 1: 2.5, 2: 30}
 
 
 def _together(probs: Sequence[np.ndarray]) -> np.ndarray:
@@ -41,10 +39,12 @@ def stack_features(probs: Sequence[np.ndarray]) -> np.ndarray:
     return by_image.reshape(len(by_image), -1)
 
 
-def fit_stacker(probs: Sequence[np.ndarray], y: Sequence[int]) -> LogisticRegression:
+def fit_stacker(
+    probs: Sequence[np.ndarray], y: Sequence[int], class_weight: Sequence[float]
+) -> LogisticRegression:
     from sklearn.linear_model import LogisticRegression
 
-    model = LogisticRegression(class_weight=STACKING_CLASS_WEIGHT)
+    model = LogisticRegression(class_weight=dict(enumerate(class_weight)))
     return model.fit(stack_features(probs), np.asarray(y))
 
 

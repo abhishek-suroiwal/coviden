@@ -4,7 +4,7 @@
 
 This was my MSc dissertation at Queen Mary University of London, written in the summer of 2020. I adapted fifteen ImageNet networks to the COVIDx chest X-ray dataset and combined them by voting and by stacking. The version I proposed, COVIDEn, is a stacking ensemble of five. It classified 88.2% of the 1,579 test images correctly and found 86 of the 100 COVID-19 images.
 
-In 2026 the original notebooks were turned into a small, tested Python package. The method and the 2020 results are unchanged.
+In 2026 the original notebooks were rebuilt as a tested [Kedro](https://kedro.org) project. The method and the 2020 results are unchanged.
 
 > This is a student research project. It is not for clinical use.
 
@@ -34,11 +34,11 @@ You need [uv](https://docs.astral.sh/uv/). The environment takes about 1.5 GB be
 
 ```sh
 uv sync
-uv run coviden results    # every 2020 result, worked out from its confusion matrix
-uv run coviden demo       # the whole pipeline on made-up images, about 20 seconds
+uv run kedro run --env demo --pipelines demo    # the whole project on made-up images, under a minute
+uv run kedro run --pipelines report             # the 2020 results table and the chart above
 ```
 
-The demo needs no dataset and downloads nothing. It draws simple shapes, trains two small networks on them, and runs voting and stacking. The networks start from random weights, so the scores are guesses. `--pretrained` downloads ImageNet weights (26 MB) for a start they can learn from.
+The demo needs no dataset and downloads nothing. It draws simple shapes, trains two small networks on them, and runs voting and stacking. The networks start from random weights, so the scores are guesses. Add `--params training.weights=imagenet` to download ImageNet weights (26 MB) for a start they can learn from.
 
 ## How it works
 
@@ -57,23 +57,42 @@ flowchart LR
 3. **Networks.** Each network keeps its ImageNet weights frozen. Only a small head on top is trained.
 4. **Voting** adds up the class probabilities. **Stacking** trains a logistic regression on them.
 
+Each step is a Kedro pipeline:
+
+| Pipeline | What it does |
+|---|---|
+| `train` | Trains a network and scores it. One step for each of the fifteen |
+| `predict` | Runs each trained network over the training and test images, once |
+| `ensemble` | Builds the ten ensembles from those predictions |
+| `report` | Draws the table and chart of the 2020 results |
+| `demo` | All of it, small, on made-up images |
+
+[conf/base/catalog.yml](conf/base/catalog.yml) says where every file lives and [conf/base/parameters.yml](conf/base/parameters.yml) has the 2020 settings. To see how it all connects, run `uv run --group viz kedro viz run`.
+
 ## Run it on COVIDx
 
-The images are not included. COVIDx is built from five public sources, each with its own terms. [notebooks/2020/create_COVIDx.ipynb](notebooks/2020/create_COVIDx.ipynb) is the script that built it. Those sources have changed since 2020, so a new build may not match the image lists in `data/`.
+The images are not included. COVIDx is built from five public sources, each with its own terms. [notebooks/2020/create_COVIDx.ipynb](notebooks/2020/create_COVIDx.ipynb) is the script that built it, and `data/01_raw/` lists the exact images. Most come from the [RSNA Pneumonia Detection Challenge](https://www.kaggle.com/c/rsna-pneumonia-detection-challenge). The other 641 were all still online in December 2026. For the COVID-19 Radiography Database, use version 1.
 
-Put the images in `data/images/train` and `data/images/test`, then:
+Put the images in `data/01_raw/images/train` and `data/01_raw/images/test`, then:
 
 ```sh
-uv run coviden train MobileNetV2             # one network, or all fifteen if you name none
-uv run coviden ensemble stacking --size 5    # COVIDEn, once its five networks are trained
-uv run coviden ensemble both --size 3 5 7 10 15
+# one network
+uv run kedro run --pipelines train,predict --namespaces MobileNetV2
+
+# COVIDEn: its five networks, then the ensemble
+uv run kedro run --pipelines train,predict --namespaces Xception,VGG16,VGG19,ResNet50V2,ResNet101V2
+uv run kedro run --pipelines ensemble --namespaces stacking_5
+
+# all fifteen networks and all ten ensembles
+uv run kedro run
 ```
 
-Each network runs once per set of images and its predictions are kept, so the last command reuses them for all ten ensembles. Settings are in [configs/2020.toml](configs/2020.toml), and `--help` lists what can be changed on the command line.
+Add `--only-missing-outputs` to skip what is already done. Predictions remember which network they came from, so if you train one again its old predictions are never used. Change a setting with `--params`, for example `--params training.epochs=5`.
 
 ## Limits
 
 - **The full training has not been repeated since 2020.** The tests show that the new code does the same steps, not that it reaches the same numbers.
+- **One of the 2020 networks was run again.** In 2026 the saved MobileNetV2 classified 92.4% of the 1,474 RSNA test images correctly. That is close to 2020 but not equal, most likely because the saved file is from its best epoch and the 2020 score is from its last. [docs/results.md](docs/results.md#one-network-run-again-in-2026) has the numbers.
 - **There are only 100 COVID-19 test images**, so one image is a whole point.
 - **The classes come from different places.** Nearly all normal and pneumonia images are from one source and the COVID-19 images are from others. A network may learn the source instead of the disease. [Later research](https://doi.org/10.1038/s42256-021-00338-7) found exactly this in COVID-19 X-ray models.
 - **The COVID-19 images came from very ill patients.** Early and mild cases were not tested.
@@ -82,9 +101,11 @@ Each network runs once per set of images and its predictions are kept, so the la
 
 | Path | What it is |
 |---|---|
-| `src/coviden/` | The package |
+| `src/coviden/` | The code, with the pipelines in `pipelines/` |
+| `conf/` | The settings and the data catalog |
+| `data/` | The image lists. Everything a run makes goes here and stays out of git |
 | `tests/` | The tests, including one that checks every result against the 2020 notebooks |
-| `results/` | The 25 confusion matrices, the 2020 plots and an early experiments sheet |
+| `results/2020/` | The 25 confusion matrices, the 2020 plots and an early experiments sheet |
 | `dissertation/` | The [dissertation](dissertation/coviden-dissertation-2020.pdf) and its LaTeX source |
 | `notebooks/2020/` | The original notebooks with their output |
 | `docs/` | [All results](docs/results.md) and [what changed since 2020](docs/changes.md) |
@@ -93,4 +114,4 @@ To work on it, run `uv run pytest` and `uv run ruff check`.
 
 ## Licence and credits
 
-GPL-3.0, except the parts adapted from [COVID-Net](https://github.com/lindawangg/COVID-Net) by Linda Wang, Zhong Qiu Lin and Alexander Wong, which are AGPL-3.0. Those are the image preprocessing and balancing in `src/coviden/data.py`, the dataset notebook and the image lists. [NOTICE](NOTICE) has the details.
+GPL-3.0, except the parts adapted from [COVID-Net](https://github.com/lindawangg/COVID-Net) by Linda Wang, Zhong Qiu Lin and Alexander Wong, which are AGPL-3.0. Those are the image preprocessing and balancing in `src/coviden/images.py`, the dataset notebook and the image lists. [NOTICE](NOTICE) has the details.

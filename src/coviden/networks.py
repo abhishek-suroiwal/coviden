@@ -67,6 +67,15 @@ def ensemble_members(method: str, size: int) -> list[str]:
     return list(ORDER[method][:size])
 
 
+def recorded_ensembles() -> dict[str, tuple[str, list[str]]]:
+    """The ten ensembles of 2020: name -> (method, networks). COVIDEn is stacking_5."""
+    return {
+        f"{method}_{size}": (method, ensemble_members(method, size))
+        for method in METHODS
+        for size in ENSEMBLE_SIZES
+    }
+
+
 def build(
     name: str,
     input_size: int = 480,

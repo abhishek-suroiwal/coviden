@@ -1,6 +1,6 @@
 # Results
 
-Every figure here is worked out from a confusion matrix that the 2020 notebooks printed. The matrices are in [results/recorded.json](../results/recorded.json) and `uv run coviden results` prints this table. Nothing was trained again.
+Every figure here is worked out from a confusion matrix that the 2020 notebooks printed. The matrices are in [results/2020/recorded.json](../results/2020/recorded.json) and `uv run kedro run --pipelines report` makes this table. Nothing was trained again.
 
 The test set has 1,579 images, of which 885 are normal, 594 pneumonia and 100 COVID-19. The three class columns are recall, the share of that class classified correctly.
 
@@ -32,7 +32,7 @@ The test set has 1,579 images, of which 885 are normal, 594 pneumonia and 100 CO
 | stacking 7 | 88.4% | 88.2% | 89.7% | 82.0% | 8 points |
 | **stacking 5 (COVIDEn)** | 88.2% | 87.7% | 89.4% | 86.0% | 3 points |
 
-"Voting 5" is a voting ensemble of five networks. The dissertation calls the stacking ensembles "meta". `uv run coviden networks` lists which networks are in each one.
+"Voting 5" is a voting ensemble of five networks. The dissertation calls the stacking ensembles "meta". `ORDER` in [networks.py](../src/coviden/networks.py) lists which networks are in each one.
 
 ## What COVIDEn got wrong
 
@@ -52,7 +52,7 @@ The dissertation is kept as it was written. These are its slips, found while che
 | Stacking was trained with cross-validation | It was fitted once, on the training part |
 | The conclusion quotes 90.63% and 80% | Those belong to the stacking ensemble of fifteen, not to COVIDEn |
 
-Three pictures in `results/confusion_matrices/` (InceptionV3, InceptionResNetV2 and ResNet50V2) come from other runs and do not match the table above.
+Three pictures in `results/2020/confusion_matrices/` (InceptionV3, InceptionResNetV2 and ResNet50V2) come from other runs and do not match the table above.
 
 ## How the scores were made
 
@@ -60,6 +60,19 @@ Three pictures in `results/confusion_matrices/` (InceptionV3, InceptionResNetV2 
 - **Stacking was fitted on images the networks had already trained on**, where they are more confident than on new ones.
 - **The hold-out part of the training list did two jobs.** It decided when training stopped and it was used to check the stacking.
 
+## One network, run again in 2026
+
+The networks trained in 2020 were kept, but they are too large for this repository. In December 2026 the saved MobileNetV2 was run with the new code on the 1,474 test images from RSNA. That is every normal image and 589 of the 594 pneumonia images. The COVID-19 images come from other sources and were not run.
+
+| | Saved network, 2026 | Notebook, 2020 |
+|---|--:|--:|
+| Normal | 830 of 885 | 845 of 885 |
+| Pneumonia | 532 of 589 | 501 of 594 |
+
+The most likely reason for the difference is the epoch. The notebook saved the network after epoch 6, its best, and went on to print the scores of epoch 8.
+
+The same network gave exactly the same probabilities before and after the move to Kedro.
+
 ## Early experiments
 
-`results/early-experiments.xlsx` has eight runs from August 2020, before the training batches were balanced. VGG16 reached 84% overall and found 3 of the 100 COVID-19 images. The later runs balance every training batch.
+`results/2020/early-experiments.xlsx` has eight runs from August 2020, before the training batches were balanced. VGG16 reached 84% overall and found 3 of the 100 COVID-19 images. The later runs balance every training batch.

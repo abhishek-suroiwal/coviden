@@ -6,11 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from coviden import CLASSES, registry, results
+from coviden import CLASSES, networks, recorded
+from coviden.pipelines.report.nodes import draw_charts, make_table
 
 REPO = Path(__file__).resolve().parent.parent
 NOTEBOOKS = REPO / "notebooks" / "2020"
-RECORDED = results.load(REPO / "results" / "recorded.json")
+RECORDED = json.loads((REPO / "results" / "2020" / "recorded.json").read_text("utf-8"))
 SYSTEMS = [(g, n) for g in ("networks", "voting", "stacking") for n in RECORDED[g]]
 
 # Slips in Table II of the dissertation, explained in docs/results.md.
@@ -38,9 +39,9 @@ def printed_matrices(path: Path) -> list[list[list[int]]]:
 
 
 def test_every_system_is_there():
-    assert set(RECORDED["networks"]) == set(registry.NETWORKS)
-    for method in registry.METHODS:
-        assert [int(n) for n in RECORDED[method]] == list(registry.ENSEMBLE_SIZES)
+    assert set(RECORDED["networks"]) == set(networks.NETWORKS)
+    for method in networks.METHODS:
+        assert [int(n) for n in RECORDED[method]] == list(networks.ENSEMBLE_SIZES)
 
 
 @pytest.mark.parametrize(("group", "name"), SYSTEMS)
@@ -49,7 +50,7 @@ def test_matrix_matches_the_notebook_output(group, name):
 
 
 def test_scores_match_the_dissertation_tables():
-    rows = {r["name"]: r for r in results.rows(RECORDED)}
+    rows = {r["name"]: r for r in recorded.rows(RECORDED)}
     differs = set()
     for group, name in SYSTEMS:
         row = rows[name if group == "networks" else f"{group} {name}"]
@@ -62,11 +63,15 @@ def test_scores_match_the_dissertation_tables():
 
 
 def test_coviden_is_the_most_even_system():
-    rows = results.rows(RECORDED)
+    rows = recorded.rows(RECORDED)
     assert min(rows, key=lambda r: r["gap"])["coviden"]
     assert sum(r["coviden"] for r in rows) == 1
 
 
 def test_the_docs_hold_the_computed_table():
-    table = results.as_markdown(results.rows(RECORDED))
-    assert table in (REPO / "docs" / "results.md").read_text(encoding="utf-8")
+    assert make_table(RECORDED) in (REPO / "docs" / "results.md").read_text(encoding="utf-8")
+
+
+def test_the_readme_charts_are_drawn_for_light_and_dark():
+    light, dark = draw_charts(RECORDED)
+    assert light.startswith("<?xml") and "#ffffff" in light and "#191919" in dark
