@@ -25,4 +25,4 @@ The networks, the head, the loss, the class weights, the image preparation, the 
 
 ## Changes to the history
 
-The history from 2020 is kept, with its dates and messages. Email addresses and a university login were replaced. A Python environment, editor settings, notebook checkpoints and one spreadsheet that had been committed by accident were taken out.
+The history from 2020 is kept, with its dates and messages. Email addresses, a university login and an old GitHub username were replaced. A Python environment, editor settings, notebook checkpoints and one spreadsheet that had been committed by accident were taken out.

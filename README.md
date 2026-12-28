@@ -4,7 +4,7 @@
 
 This was my MSc dissertation at Queen Mary University of London, written in the summer of 2020. I adapted fifteen ImageNet networks to the COVIDx chest X-ray dataset and combined them by voting and by stacking. The version I proposed, COVIDEn, is a stacking ensemble of five. It classified 88.2% of the 1,579 test images correctly and found 86 of the 100 COVID-19 images.
 
-In 2026 the original notebooks were rebuilt as a tested [Kedro](https://kedro.org) project. The method and the 2020 results are unchanged.
+In 2026 the original notebooks were rebuilt as a tested [Kedro](https://kedro.org) project. The method and the 2020 results are unchanged. The project is finished and no new features are planned.
 
 > This is a student research project. It is not for clinical use.
 

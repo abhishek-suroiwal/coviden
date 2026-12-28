@@ -32,5 +32,6 @@ Other credits
     Data Collection (Cohen et al.), the Figure 1 and Actualmed COVID-19 chest
     X-ray datasets (Chung), the COVID-19 Radiography Database (Chowdhury et
     al.) and the RSNA Pneumonia Detection Challenge, each under its own terms.
-  - The diagrams in the dissertation PDF contain a small chest X-ray whose
-    source was not recorded in 2020. It is blanked in the LaTeX images.
+  - Two diagrams in the dissertation contained a small chest X-ray whose
+    source was not recorded in 2020. It is covered in the PDF and in the
+    LaTeX images.
