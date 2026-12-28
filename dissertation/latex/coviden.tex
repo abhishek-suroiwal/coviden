@@ -72,13 +72,13 @@ Oh et al tackles the problem using two networks: segmentation network, which is 
 Designed using machine-design exploration strategy COVID-Net introduced by the University of Waterloo’s Wang et al. is considered to be SOTA. They first designed a prototype model using residual architecture principles. In the second stage, the model prototype, along with human-specific design requirements, was used to create COVID-Net by generative synthesis. Their findings demonstrate that even with a lightweight design COVID-Net was able to achieve 93.3\% accuracy and 91\% sensitivity for COVID-19 cases. In their paper ‘COVID-Net: A Tailored Deep Convolutional Neural Network Design for Detection of COVID-19 Cases from Chest X-Ray Images’ (L. Wang et al., 2020) Wang et al. also introduce the COVIDx dataset. Numerous other studies have been done using ensembles of deep learning models trained using transfer learning (Rajaraman et al., 2020; Shi et al., 2020; Wynants et al., 2020).
 
 \begin{figure*}[htbp]
-\centerline{\includegraphics[width=180mm,scale=0.5]{Training individual models.jpeg}}
+\centerline{\includegraphics[width=180mm,scale=0.5]{training-single-network.png}}
 \caption{The process used to train individual models.}
 \label{fig1}
 \end{figure*}
 
 \begin{figure*}[htbp]
-\centerline{\includegraphics[width=180mm,scale=0.5]{Performance of individual models on imagenet.jpg}}
+\centerline{\includegraphics[width=180mm,scale=0.5]{imagenet-accuracy.jpg}}
 \caption{Models evaluated during the study and their accuracies on ImageNet dataset.}
 \label{fig2}
 \end{figure*}
@@ -147,7 +147,7 @@ In addition to other measures to prevent overfitting, this study uses early stop
 Fig.~\ref{fig3} shows the training process used to train the meta-learner. It is a logistic regression model. Similar to training ensemble members, the training dataset is split into training and test datasets in a ratio of 67:33, using random state 42. The datasets are then passed to each model to generate stacked datasets. Finally, the meta-learner is trained using cross-validation and predictions are generated. The whole dataset is used to train for only one epoch.
 
 \begin{figure*}[htbp]
-\centerline{\includegraphics[width=180mm,scale=0.5]{Training ensemble.jpeg}}
+\centerline{\includegraphics[width=180mm,scale=0.5]{training-ensemble.png}}
 \caption{Training and evaluation process for ensemble meta learner.}
 \label{fig3}
 \end{figure*}
