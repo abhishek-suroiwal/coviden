@@ -1,0 +1,339 @@
+{
+  "about": "Matrices: rows true, columns predicted, in the order of `classes`. Copied from the saved output of the 2020 notebooks. `dissertation` holds the percentages as printed in Tables II and III.",
+  "classes": [
+    "normal",
+    "pneumonia",
+    "COVID-19"
+  ],
+  "networks": {
+    "DenseNet121": {
+      "matrix": [
+        [819, 56, 10],
+        [61, 509, 24],
+        [8, 10, 82]
+      ],
+      "dissertation": {
+        "overall": 89.3,
+        "normal": 93.0,
+        "pneumonia": 86.0,
+        "COVID-19": 82.0
+      }
+    },
+    "DenseNet169": {
+      "matrix": [
+        [838, 47, 0],
+        [66, 520, 8],
+        [11, 17, 72]
+      ],
+      "dissertation": {
+        "overall": 90.56,
+        "normal": 95.0,
+        "pneumonia": 88.0,
+        "COVID-19": 72.0
+      }
+    },
+    "DenseNet201": {
+      "matrix": [
+        [861, 22, 2],
+        [104, 482, 8],
+        [14, 10, 76]
+      ],
+      "dissertation": {
+        "overall": 89.87,
+        "normal": 97.0,
+        "pneumonia": 81.0,
+        "COVID-19": 76.0
+      }
+    },
+    "InceptionResNetV2": {
+      "matrix": [
+        [859, 23, 3],
+        [133, 441, 20],
+        [16, 13, 71]
+      ],
+      "dissertation": {
+        "overall": 86.83,
+        "normal": 97.0,
+        "pneumonia": 74.0,
+        "COVID-19": 71.0
+      }
+    },
+    "InceptionV3": {
+      "matrix": [
+        [842, 37, 6],
+        [92, 473, 29],
+        [12, 8, 80]
+      ],
+      "dissertation": {
+        "overall": 88.35,
+        "normal": 95.0,
+        "pneumonia": 80.0,
+        "COVID-19": 80.0
+      }
+    },
+    "MobileNet": {
+      "matrix": [
+        [856, 28, 1],
+        [113, 473, 8],
+        [14, 6, 80]
+      ],
+      "dissertation": {
+        "overall": 89.23,
+        "normal": 97.0,
+        "pneumonia": 80.0,
+        "COVID-19": 80.0
+      }
+    },
+    "MobileNetV2": {
+      "matrix": [
+        [845, 40, 0],
+        [92, 501, 1],
+        [17, 26, 57]
+      ],
+      "dissertation": {
+        "overall": 88.85,
+        "normal": 95.0,
+        "pneumonia": 84.0,
+        "COVID-19": 57.0
+      }
+    },
+    "NASNetLarge": {
+      "matrix": [
+        [849, 30, 6],
+        [140, 421, 33],
+        [18, 8, 74]
+      ],
+      "dissertation": {
+        "overall": 85.12,
+        "normal": 96.0,
+        "pneumonia": 71.0,
+        "COVID-19": 74.0
+      }
+    },
+    "NASNetMobile": {
+      "matrix": [
+        [844, 22, 19],
+        [179, 353, 62],
+        [20, 1, 79]
+      ],
+      "dissertation": {
+        "overall": 80.81,
+        "normal": 59.0,
+        "pneumonia": 95.0,
+        "COVID-19": 79.0
+      }
+    },
+    "ResNet50V2": {
+      "matrix": [
+        [832, 47, 6],
+        [99, 478, 17],
+        [13, 11, 76]
+      ],
+      "dissertation": {
+        "overall": 87.78,
+        "normal": 94.0,
+        "pneumonia": 80.0,
+        "COVID-19": 76.0
+      }
+    },
+    "ResNet101V2": {
+      "matrix": [
+        [848, 32, 5],
+        [102, 471, 21],
+        [12, 8, 80]
+      ],
+      "dissertation": {
+        "overall": 88.6,
+        "normal": 96.0,
+        "pneumonia": 79.0,
+        "COVID-19": 80.0
+      }
+    },
+    "ResNet152V2": {
+      "matrix": [
+        [836, 37, 12],
+        [84, 483, 27],
+        [11, 14, 75]
+      ],
+      "dissertation": {
+        "overall": 88.28,
+        "normal": 94.0,
+        "pneumonia": 81.0,
+        "COVID-19": 75.0
+      }
+    },
+    "VGG16": {
+      "matrix": [
+        [769, 83, 33],
+        [69, 439, 86],
+        [8, 2, 90]
+      ],
+      "dissertation": {
+        "overall": 82.2,
+        "normal": 87.0,
+        "pneumonia": 74.0,
+        "COVID-19": 90.0
+      }
+    },
+    "VGG19": {
+      "matrix": [
+        [687, 91, 107],
+        [61, 379, 154],
+        [5, 2, 93]
+      ],
+      "dissertation": {
+        "overall": 73.4,
+        "normal": 78.0,
+        "pneumonia": 64.0,
+        "COVID-19": 93.0
+      }
+    },
+    "Xception": {
+      "matrix": [
+        [827, 45, 13],
+        [76, 480, 38],
+        [10, 7, 83]
+      ],
+      "dissertation": {
+        "overall": 88.03,
+        "normal": 91.0,
+        "pneumonia": 81.0,
+        "COVID-19": 83.0
+      }
+    }
+  },
+  "voting": {
+    "3": {
+      "matrix": [
+        [837, 45, 3],
+        [84, 494, 16],
+        [10, 12, 78]
+      ],
+      "dissertation": {
+        "overall": 89.23,
+        "normal": 95.0,
+        "pneumonia": 83.0,
+        "COVID-19": 78.0
+      }
+    },
+    "5": {
+      "matrix": [
+        [836, 46, 3],
+        [81, 503, 10],
+        [11, 10, 79]
+      ],
+      "dissertation": {
+        "overall": 89.8,
+        "normal": 94.0,
+        "pneumonia": 85.0,
+        "COVID-19": 79.0
+      }
+    },
+    "7": {
+      "matrix": [
+        [840, 43, 2],
+        [85, 502, 7],
+        [10, 11, 79]
+      ],
+      "dissertation": {
+        "overall": 89.99,
+        "normal": 95.0,
+        "pneumonia": 85.0,
+        "COVID-19": 79.0
+      }
+    },
+    "10": {
+      "matrix": [
+        [833, 50, 2],
+        [75, 511, 8],
+        [10, 11, 79]
+      ],
+      "dissertation": {
+        "overall": 90.12,
+        "normal": 94.0,
+        "pneumonia": 86.0,
+        "COVID-19": 79.0
+      }
+    },
+    "15": {
+      "matrix": [
+        [831, 52, 2],
+        [73, 514, 7],
+        [10, 14, 76]
+      ],
+      "dissertation": {
+        "overall": 89.99,
+        "normal": 94.0,
+        "pneumonia": 87.0,
+        "COVID-19": 76.0
+      }
+    }
+  },
+  "stacking": {
+    "3": {
+      "matrix": [
+        [797, 81, 7],
+        [46, 519, 29],
+        [6, 8, 86]
+      ],
+      "dissertation": {
+        "overall": 88.79,
+        "normal": 90.0,
+        "pneumonia": 87.0,
+        "COVID-19": 86.0
+      }
+    },
+    "5": {
+      "matrix": [
+        [776, 102, 7],
+        [46, 531, 17],
+        [7, 7, 86]
+      ],
+      "dissertation": {
+        "overall": 88.22,
+        "normal": 88.0,
+        "pneumonia": 89.0,
+        "COVID-19": 86.0
+      }
+    },
+    "7": {
+      "matrix": [
+        [781, 93, 11],
+        [46, 533, 15],
+        [7, 11, 82]
+      ],
+      "dissertation": {
+        "overall": 88.41,
+        "normal": 88.0,
+        "pneumonia": 90.0,
+        "COVID-19": 82.0
+      }
+    },
+    "10": {
+      "matrix": [
+        [794, 85, 6],
+        [44, 542, 8],
+        [7, 14, 79]
+      ],
+      "dissertation": {
+        "overall": 89.61,
+        "normal": 90.0,
+        "pneumonia": 91.0,
+        "COVID-19": 79.0
+      }
+    },
+    "15": {
+      "matrix": [
+        [800, 79, 6],
+        [33, 551, 10],
+        [7, 13, 80]
+      ],
+      "dissertation": {
+        "overall": 90.63,
+        "normal": 90.0,
+        "pneumonia": 93.0,
+        "COVID-19": 80.0
+      }
+    }
+  }
+}
